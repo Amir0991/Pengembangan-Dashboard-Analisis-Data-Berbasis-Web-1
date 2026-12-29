@@ -1,0 +1,1148 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Bidang Pemberantasan - Jenis Narkoba</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-treemap@4.2.2/dist/chartjs-chart-treemap.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/jenis_narkoba.css' %}">
+
+    {% include 'dashboard/_head_theme.html' %}
+    <style>
+        /* Kartu tidak memenuhi lebar: sisa ruang kosong di kanan */
+        @media (min-width: 900px) {
+            .statistics {
+                display: grid !important;
+                grid-template-columns: repeat(3, 22.7%) !important;
+                column-gap: 3.3% !important;
+                justify-content: start !important;
+            }
+            .statistics .stat-card {
+                width: auto !important;
+                min-width: 0 !important;
+                max-width: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="app-body role-{{ role }}">
+{% include 'dashboard/_sidebar.html' %}
+
+<div class="dashboard">
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <h1>KASUS NARKOBA BERDASARKAN JENIS NARKOBA</h1>
+
+        <h2>Badan Narkotika Nasional Republik Indonesia</h2>
+
+        <img src="{% static 'dashboard/images/logo-bnn.png' %}"
+             class="logo"
+             alt="Logo BNN">
+
+    </header>
+
+
+    <!-- NAVIGASI -->
+
+    <div class="navigation">
+
+        <div class="page-label">
+            BIDANG PEMBERANTASAN — Kasus Narkoba > Jenis Narkoba
+        </div>
+
+        <div class="nav-buttons">
+
+            <button class="btn-home"
+                    onclick="location.href='/'">
+                Halaman Utama
+            </button>
+            {% if nav_id %}
+            <div class="nav-menu" id="navMenu">
+
+                <button type="button" class="btn-menu" id="navMenuBtn"
+                        aria-haspopup="true" aria-expanded="false"
+                        onclick="toggleNavMenu(event)">
+                    Dashboard Lainnya <span>▼</span>
+                </button>
+
+                  <div class="nav-menu-list" id="navMenuList" role="menu">
+                    <a href="{% url 'detail' nav_id %}" role="menuitem">Kasus Per Provinsi</a>
+                    <a href="{% url 'jenis_narkoba' nav_id %}" role="menuitem">Kasus Per Jenis Narkoba</a>
+                </div>
+
+            </div>
+            {% endif %}
+
+            <button class="btn-reset"
+                    onclick="resetFilter()">
+                Reset Filter
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- SLICER -->
+
+    <div class="filter-container">
+
+        <!-- TAHUN -->
+
+        <div class="filter-box">
+
+            <button class="filter-button"
+                    onclick="toggleDropdown('tahunDropdown')">
+
+                <span>Tahun</span>
+                <span>▼</span>
+
+            </button>
+
+            <div class="dropdown" id="tahunDropdown">
+
+                <div class="dropdown-header">
+                    <span>Tahun (Filter) </span>
+                    <span id="tahunCount">0</span>
+                </div>
+
+                <input type="text"
+                       class="search-box"
+                       placeholder="⌕ Ketik untuk menelusuri"
+                       oninput="searchOptions('tahunList', this.value)">
+
+                <div class="dropdown-list" id="tahunList"></div>
+
+                <div class="dropdown-footer">
+
+                    <span id="tahunSelected">0 dipilih</span>
+
+                    <button onclick="toggleSelectAll('tahunList')">
+                        Pilih semua
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- JENIS NARKOBA -->
+
+        <div class="filter-box">
+
+            <button class="filter-button"
+                    onclick="toggleDropdown('jenisDropdown')">
+
+                <span>Jenis Narkoba</span>
+                <span>▼</span>
+
+            </button>
+
+            <div class="dropdown" id="jenisDropdown">
+
+                <div class="dropdown-header">
+                    <span>Jenis Narkoba (Filter)</span>
+                    <span id="jenisCount">0</span>
+                </div>
+
+                <input type="text"
+                       class="search-box"
+                       placeholder="⌕ Ketik untuk menelusuri"
+                       oninput="searchOptions('jenisList', this.value)">
+
+                <div class="dropdown-list" id="jenisList"></div>
+
+                <div class="dropdown-footer">
+
+                    <span id="jenisSelected">0 dipilih</span>
+
+                    <button onclick="toggleSelectAll('jenisList')">
+                        Pilih semua
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- STATISTIK -->
+
+    <section class="statistics">
+
+        <div class="stat-card">
+            <p>JUMLAH KASUS NARKOBA</p>
+            <h2 id="totalKasus">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>JUMLAH KASUS BNN</p>
+            <h2 id="totalBnn">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>JUMLAH KASUS POLRI</p>
+            <h2 id="totalPolri">0</h2>
+        </div>
+
+    </section>
+
+
+    <!-- GRAFIK -->
+
+    <section class="chart-section" style="display: none;">
+
+        <h3 class="chart-title">
+            Kasus Jenis Narkoba Terbanyak
+        </h3>
+
+<div class="chart-controls">
+    <label>Grafik:</label>
+
+    <select id="chartType">
+        <option value="bar">Bar (semua data terbaca)</option>
+        <option value="treemap">Treemap</option>
+    </select>
+</div>
+
+<div class="chart-wrapper"
+     style="max-height:620px; overflow-y:auto; position:relative;">
+
+    <div id="chartBox" style="position:relative; height:420px;">
+        <canvas id="myChart"></canvas>
+    </div>
+
+</div>
+
+        <div class="empty-message"
+             id="emptyMessage"
+             style="display:none">
+
+            Tidak ada data untuk filter yang dipilih.
+
+        </div>
+
+    </section>
+
+    <section class="dual-row" style="grid-template-columns: 1fr;">
+
+    <div class="dual-card" style="flex: 1 1 100%; min-width: 0;">
+        <h3 class="dual-title" style="text-align:center">10 Jenis Narkoba dengan Kasus Terbanyak</h3>
+        <div class="dual-box" style="height: 400px;">
+            <canvas id="pieChart"></canvas>
+        </div>
+    </div>
+
+</section>
+
+<section class="rekap-section">
+
+    <div class="rekap-header">
+        <h3 class="rekap-title">Tabel Rekap Kasus Narkoba Berdasarkan Jenis Narkoba</h3>
+        <button type="button" class="btn-excel" onclick="downloadExcel()">
+            ⬇ Download Excel
+        </button>
+    </div>
+
+    <div class="rekap-wrap" id="rekapWrap">
+        <table class="rekap-table" id="rekapTable"></table>
+    </div>
+
+    <div class="empty-message" id="rekapEmpty" style="display:none">
+        Tidak ada data untuk filter yang dipilih.
+    </div>
+
+</section>
+
+
+<!-- TOMBOL PREVIOUS PAGE -->
+</div>
+
+<!-- DATA DARI DJANGO -->
+
+{{ dataset.rows|json_script:"dataset-rows" }}
+{{ dataset.headers|json_script:"dataset-headers" }}
+
+
+<script>
+// =====================================================
+// MEMBACA DATASET DARI DJANGO
+// =====================================================
+const rowsElement = document.getElementById("dataset-rows");
+const headersElement = document.getElementById("dataset-headers");
+
+const rows = rowsElement ? JSON.parse(rowsElement.textContent || "[]") : [];
+const headers = headersElement ? JSON.parse(headersElement.textContent || "[]") : [];
+
+const emptyMessage = document.getElementById("emptyMessage");
+const canvas = document.getElementById("myChart");
+let chart = null;
+
+function normalizeHeader(value) {
+    return String(value ?? "")
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+}
+
+function findColumn(exactNames = [], includes = []) {
+    const normalized = headers.map(h => ({ original: h, clean: normalizeHeader(h) }));
+    for (const name of exactNames) {
+        const found = normalized.find(item => item.clean === normalizeHeader(name));
+        if (found) return found.original;
+    }
+    for (const word of includes) {
+        const found = normalized.find(item => item.clean.includes(normalizeHeader(word)));
+        if (found) return found.original;
+    }
+    return null;
+}
+
+const tahunColumn = findColumn(["Tahun", "Year"], ["tahun", "year"]);
+const jenisColumn = findColumn(
+    ["Jenis Narkoba", "Jenis Narkotika", "Jenis", "Kategori Narkoba", "Kategori"],
+    ["jenisnarkoba", "jenisnarkotika", "kategori", "jenis"]
+);
+const polriColumn = findColumn(["POLRI", "Kasus POLRI", "Jumlah POLRI"], ["polri"]);
+const bnnColumn = findColumn(["BNN", "Kasus BNN", "Jumlah BNN"], ["bnn"]);
+const totalColumn = findColumn(
+    ["JUMLAH", "TOTAL", "Jumlah Kasus", "Total Kasus"],
+    ["jumlahkasus", "totalkasus", "jumlah", "total"]
+);
+
+function toNumber(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+    if (value === null || value === undefined || value === "") return 0;
+    let valueText = String(value).trim();
+    if (valueText.includes(",") && valueText.includes(".")) {
+        valueText = valueText.replace(/\./g, "").replace(",", ".");
+    } else if (valueText.includes(",")) {
+        valueText = valueText.replace(",", ".");
+    }
+    valueText = valueText.replace(/[^\d.-]/g, "");
+    const result = Number(valueText);
+    return Number.isFinite(result) ? result : 0;
+}
+
+function formatNumber(value) {
+    return Number(value || 0).toLocaleString("id-ID");
+}
+
+function showMessage(message) {
+    emptyMessage.textContent = message;
+    emptyMessage.style.display = "block";
+    canvas.style.display = "none";
+    if (chart) {
+        chart.destroy();
+        chart = null;
+    }
+}
+
+// =====================================================
+// SLICER DINAMIS TAHUN DAN JENIS NARKOBA
+// =====================================================
+function uniqueValues(column) {
+    if (!column) return [];
+    return [...new Set(rows
+        .map(row => String(row[column] ?? "").trim())
+        .filter(value => value !== "")
+    )].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+}
+
+const tahunValues = uniqueValues(tahunColumn);
+const jenisValues = uniqueValues(jenisColumn);
+
+function createOptions(containerId, values) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = "";
+
+    values.forEach(value => {
+        const option = document.createElement("div");
+        option.className = "filter-option";
+
+        const left = document.createElement("div");
+        left.className = "option-left";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = value;
+        checkbox.checked = true;
+        checkbox.addEventListener("change", updateDashboard);
+
+        const label = document.createElement("label");
+        label.textContent = value;
+        label.addEventListener("click", () => {
+            checkbox.checked = !checkbox.checked;
+            updateDashboard();
+        });
+
+        left.append(checkbox, label);
+        option.appendChild(left);
+        container.appendChild(option);
+    });
+    updateSelectedCount(containerId);
+}
+
+function getSelected(containerId) {
+    return [...document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)]
+        .map(input => input.value);
+}
+
+function updateSelectedCount(containerId) {
+    const selected = getSelected(containerId);
+    const prefix = containerId === "tahunList" ? "tahun" : "jenis";
+    document.getElementById(prefix + "Selected").textContent = `${selected.length} dipilih`;
+    document.getElementById(prefix + "Count").textContent = selected.length;
+}
+
+function toggleSelectAll(containerId) {
+    const boxes = [...document.querySelectorAll(`#${containerId} input[type="checkbox"]`)];
+    if (!boxes.length) return;
+    const allChecked = boxes.every(box => box.checked);
+    boxes.forEach(box => { box.checked = !allChecked; });
+    updateDashboard();
+}
+
+function searchOptions(containerId, keyword) {
+    document.querySelectorAll(`#${containerId} .filter-option`).forEach(option => {
+        option.style.display = option.textContent.toLowerCase().includes(keyword.toLowerCase())
+            ? "flex" : "none";
+    });
+}
+
+function toggleDropdown(id) {
+    const dropdown = document.getElementById(id);
+    const wasActive = dropdown.classList.contains("active");
+    document.querySelectorAll(".dropdown").forEach(item => item.classList.remove("active"));
+    if (!wasActive) dropdown.classList.add("active");
+}
+
+document.addEventListener("click", event => {
+    if (!event.target.closest(".filter-box")) {
+        document.querySelectorAll(".dropdown").forEach(item => item.classList.remove("active"));
+    }
+});
+
+
+
+    // ========================================
+    // MENU DROPDOWN DASHBOARD LAIN
+    // ========================================
+
+    function tutupNavMenu() {
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        if (!menu) return;
+        menu.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleNavMenu(event) {
+        event.stopPropagation();
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        const buka = !menu.classList.contains("open");
+        menu.classList.toggle("open", buka);
+        btn.setAttribute("aria-expanded", buka ? "true" : "false");
+    }
+
+    document.addEventListener("click", function(event) {
+        if (!event.target.closest("#navMenu")) tutupNavMenu();
+    });
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") tutupNavMenu();
+    });
+
+
+
+
+
+
+// =====================================================
+// PERHITUNGAN STATISTIK DAN DATA TREEMAP
+// =====================================================
+function getCaseValue(row) {
+    if (totalColumn) return toNumber(row[totalColumn]);
+    // Jika kolom JUMLAH/TOTAL tidak tersedia, hitung dari POLRI + BNN.
+    if (polriColumn || bnnColumn) {
+        return (polriColumn ? toNumber(row[polriColumn]) : 0) +
+               (bnnColumn ? toNumber(row[bnnColumn]) : 0);
+    }
+    return 1;
+}
+
+function updateDashboard() {
+    updateSelectedCount("tahunList");
+    updateSelectedCount("jenisList");
+
+    const selectedYears = getSelected("tahunList");
+    const selectedTypes = getSelected("jenisList");
+
+    const filteredRows = rows.filter(row => {
+        const year = String(row[tahunColumn] ?? "").trim();
+        const type = String(row[jenisColumn] ?? "").trim();
+        return selectedYears.includes(year) && selectedTypes.includes(type);
+    });
+
+    // Kartu hanya menghitung SATU level agar kasus tidak terhitung dua kali
+    // (baris golongan = total dari baris jenis di bawahnya).
+    // "jenis"    = hanya baris jenis (Sabu, Ganja, dst.)
+    // "golongan" = hanya baris golongan (Narkotika, Obat-obatan, dst.)
+    const LEVEL_KARTU = "jenis";
+
+    const kartuRows = filteredRows.filter(row =>
+        LEVEL_KARTU === "golongan" ? isGolonganRow(row) : !isGolonganRow(row)
+    );
+
+    const total = kartuRows.reduce((sum, row) => sum + getCaseValue(row), 0);
+    const polri = polriColumn
+        ? kartuRows.reduce((sum, row) => sum + toNumber(row[polriColumn]), 0) : 0;
+    const bnn = bnnColumn
+        ? kartuRows.reduce((sum, row) => sum + toNumber(row[bnnColumn]), 0) : 0;
+
+    document.getElementById("totalKasus").textContent = formatNumber(total);
+    document.getElementById("totalPolri").textContent = formatNumber(polri);
+    document.getElementById("totalBnn").textContent = formatNumber(bnn);
+
+    buatGrafik(filteredRows);
+    buatPie(filteredRows);
+    buatTabel(filteredRows);
+}
+
+let lastRows = [];
+
+document.getElementById("chartType").addEventListener("change", () => {
+    buatGrafik(lastRows);
+});
+
+function buatGrafik(filteredRows) {
+    lastRows = filteredRows;
+
+    const grouped = {};
+    filteredRows.forEach(row => {
+        const jenis = String(row[jenisColumn] ?? "Tidak diketahui").trim() || "Tidak diketahui";
+        grouped[jenis] = (grouped[jenis] || 0) + getCaseValue(row);
+    });
+
+    // Urut dari terbanyak ke tersedikit
+    const data = Object.entries(grouped)
+        .filter(([, value]) => value > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+    if (!data.length) {
+        showMessage("Tidak ada data untuk filter yang dipilih.");
+        return;
+    }
+
+    emptyMessage.style.display = "none";
+    canvas.style.display = "block";
+    if (chart) chart.destroy();
+
+    const type = document.getElementById("chartType").value;
+    const box = document.getElementById("chartBox");
+
+    if (type === "treemap") {
+        box.style.height = "420px";
+        buatTreemap(data);
+    } else {
+        // Tinggi menyesuaikan jumlah jenis: 30px per batang
+        box.style.height = Math.max(420, data.length * 30 + 60) + "px";
+        buatBar(data);
+    }
+}
+
+function buatBar(data) {
+
+    // Plugin kecil: tulis angka di ujung setiap batang
+    const valueLabels = {
+        id: "valueLabels",
+        afterDatasetsDraw(c) {
+            const ctx = c.ctx;
+            ctx.save();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 12px Arial";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            c.getDatasetMeta(0).data.forEach((bar, i) => {
+                ctx.fillText(
+                    formatNumber(c.data.datasets[0].data[i]),
+                    bar.x + 6,
+                    bar.y
+                );
+            });
+            ctx.restore();
+        }
+    };
+
+    chart = new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+            labels: data.map(d => d[0]),
+            datasets: [{
+                data: data.map(d => d[1]),
+                backgroundColor: "#08a9e5",
+                borderRadius: 3,
+                maxBarThickness: 22
+            }]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { right: 10 } },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: item => `Jumlah kasus: ${formatNumber(item.raw)}`
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: "#ffffff",
+                        callback: value => formatNumber(value)
+                    },
+                    grid: { color: "rgba(255,255,255,0.15)" }
+                },
+                y: {
+                    ticks: {
+                        color: "#ffffff",
+                        autoSkip: false,
+                        font: { size: 10 }
+                    },
+                    grid: { display: false }
+                }
+            }
+        },
+        plugins: []
+    });
+}
+
+function buatTreemap(data) {
+    const treeData = data.map(([jenis, jumlah]) => ({ jenis, jumlah }));
+    const palette = ["#df3030", "#4cae4c", "#249f5a", "#08a9e5", "#f5c400", "#4385e8", "#7855b5", "#ed8b35"];
+
+    chart = new Chart(canvas.getContext("2d"), {
+        type: "treemap",
+        data: {
+            datasets: [{
+                tree: treeData,
+                key: "jumlah",
+                groups: ["jenis"],
+                spacing: 1,
+                borderWidth: 1,
+                borderColor: "#07517d",
+                backgroundColor: context => {
+                    if (context.type !== "data") return "#0869a5";
+                    return palette[(context.dataIndex ?? 0) % palette.length];
+                },
+                labels: {
+                    display: true,
+                    color: "#ffffff",
+                    font: { size: 11, weight: "bold" },
+                    formatter: context => {
+                        const raw = context.raw || {};
+                        // Kotak yang terlalu kecil tidak diberi teks (cukup tooltip)
+                        if (raw.w < 90 || raw.h < 34) return "";
+                        return raw.g ?? "";
+                    }
+                }
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: items => items[0]?.raw?.g ?? "Jenis Narkoba",
+                        label: item => `Jumlah kasus: ${formatNumber(item.raw?.v ?? 0)}`
+                    }
+                }
+            }
+        }
+    });
+}
+
+function resetFilter() {
+    document.querySelectorAll('.dropdown input[type="checkbox"]').forEach(input => {
+        input.checked = true;
+    });
+    document.querySelectorAll(".search-box").forEach(input => { input.value = ""; });
+    document.querySelectorAll(".filter-option").forEach(option => { option.style.display = "flex"; });
+    updateDashboard();
+}
+
+// =====================================================
+// GRAFIK TREN PER GOLONGAN DAN PIE 10 JENIS TERBANYAK
+// =====================================================
+const golonganColumn = findColumn(["Golongan"], ["golongan"]);
+const levelColumn = findColumn(["Level"], ["level"]);
+
+const levelNumbers = levelColumn
+    ? rows.map(r => parseFloat(r[levelColumn])).filter(Number.isFinite)
+    : [];
+const minLevel = levelNumbers.length ? Math.min(...levelNumbers) : null;
+
+const golonganNames = new Set(
+    golonganColumn
+        ? rows.map(r => normalizeHeader(r[golonganColumn])).filter(Boolean)
+        : []
+);
+
+// Baris golongan = level paling atas. Jika Level tidak berupa angka,
+// baris yang nama jenisnya sama dengan nama golongan dianggap baris golongan.
+function isGolonganRow(row) {
+    if (minLevel !== null) {
+        const level = parseFloat(row[levelColumn]);
+        if (Number.isFinite(level)) return level === minLevel;
+    }
+    return golonganNames.has(normalizeHeader(row[jenisColumn]));
+}
+
+function formatCompact(value) {
+    const n = Number(value || 0);
+    if (n >= 1e6) return (n / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " jt";
+    if (n >= 1e3) return (n / 1e3).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " rb";
+    return n.toLocaleString("id-ID");
+}
+
+const miniPalette = [
+    "#4385e8", "#ed8b35", "#a78bfa", "#a3b84a", "#22b8cf",
+    "#f5c400", "#f06595", "#6c63c7", "#d2a679", "#7ec8e3"
+];
+
+let pieChart = null;
+
+function buatPie(filteredRows) {
+    if (pieChart) { pieChart.destroy(); pieChart = null; }
+
+    // Hanya baris jenis (bukan baris total golongan)
+    const grouped = {};
+    filteredRows.filter(r => !isGolonganRow(r)).forEach(row => {
+        const jenis = String(row[jenisColumn] ?? "").trim() || "Tidak diketahui";
+        grouped[jenis] = (grouped[jenis] || 0) + getCaseValue(row);
+    });
+
+    const top = Object.entries(grouped)
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10);
+
+    if (!top.length) return;
+
+    const total = top.reduce((s, [, v]) => s + v, 0);
+    const persen = v => (v / total * 100)
+        .toLocaleString("id-ID", { maximumFractionDigits: 1 }) + "%";
+
+    // Pecah nama panjang jadi beberapa baris
+    const pecahNama = teks => String(teks).split(/\s+|(?<=\/)/).reduce((baris, kata) => {
+        const akhir = baris[baris.length - 1];
+        const gabung = akhir && (akhir.endsWith("/") ? akhir + kata : akhir + " " + kata);
+        if (gabung && gabung.length <= 14) baris[baris.length - 1] = gabung;
+        else baris.push(kata);
+        return baris;
+    }, []);
+
+    // Angka ringkas di atas setiap batang
+    const labelBatang = {
+        id: "labelBatang",
+        afterDatasetsDraw(c) {
+            const ctx = c.ctx;
+            ctx.save();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 12px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            c.getDatasetMeta(0).data.forEach((bar, i) => {
+                const v = c.data.datasets[0].data[i];
+                ctx.fillText(formatCompact(v), bar.x, bar.y - 4);
+            });
+            ctx.restore();
+        }
+    };
+
+    pieChart = new Chart(document.getElementById("pieChart").getContext("2d"), {
+        type: "bar",
+        data: {
+            labels: top.map(t => pecahNama(t[0])),
+            datasets: [{
+                data: top.map(t => t[1]),
+                backgroundColor: "#4385e8",
+                maxBarThickness: 80
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 20 } },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: item =>
+                            `${formatNumber(item.raw)} kasus (${persen(item.raw)})`
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        color: "#ffffff", autoSkip: false,
+                        maxRotation: 0, font: { size: 11, weight: "bold" }
+                    },
+                    grid: { display: false }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: "#ffffff", font: { weight: "bold" },
+                        callback: v => formatCompact(v)
+                    },
+                    grid: { color: "rgba(255,255,255,0.2)" }
+                }
+            }
+        },
+        plugins: [labelBatang]
+    });
+}
+
+
+// =====================================================
+// TABEL REKAP PER JENIS DAN DOWNLOAD EXCEL
+// =====================================================
+function hasValue(v) {
+    return v !== null && v !== undefined && String(v).trim() !== "";
+}
+
+function namaGolongan(row) {
+    const nama = String((golonganColumn && row[golonganColumn]) || "").trim();
+    return nama || "Tanpa Golongan";
+}
+
+// Urutan dihitung sekali dari seluruh data, jadi tidak berubah saat filter.
+// Tiap grup golongan berisi: baris golongan (paling atas) lalu baris jenisnya.
+const kodeColumn = findColumn(["Kode"], ["kode"]);
+const urutanGolongan = [];
+const urutanJenis = new Map();
+
+rows.forEach(row => {
+    const g = namaGolongan(row);
+    const j = String(row[jenisColumn] ?? "").trim();
+    if (!j) return;
+    if (!urutanJenis.has(g)) {
+        urutanJenis.set(g, []);
+        urutanGolongan.push(g);
+    }
+    const daftar = urutanJenis.get(g);
+    if (!daftar.includes(j)) {
+        if (isGolonganRow(row)) daftar.unshift(j);   // baris golongan di paling atas grup
+        else daftar.push(j);
+    }
+});
+
+// Nomor "Urutan Golongan" diambil dari kolom Kode pada baris golongan
+// (misalnya Kode 5 -> "5. Clandestine Lab"). Jika Kode tidak bisa dipakai,
+// urutan mengikuti kemunculan di Excel.
+const nomorGolongan = new Map();
+if (kodeColumn) {
+    rows.filter(isGolonganRow).forEach(row => {
+        const cocok = String(row[kodeColumn] ?? "").match(/\d+/);
+        const g = namaGolongan(row);
+        if (cocok && !nomorGolongan.has(g)) nomorGolongan.set(g, parseInt(cocok[0], 10));
+    });
+}
+const pakaiKode =
+    urutanGolongan.length > 0 &&
+    urutanGolongan.every(g => nomorGolongan.has(g)) &&
+    new Set(nomorGolongan.values()).size === nomorGolongan.size;
+
+if (pakaiKode) {
+    urutanGolongan.sort((a, b) => nomorGolongan.get(a) - nomorGolongan.get(b));
+}
+
+function labelGolongan(nama) {
+    if (/^\d+\s*[.)]/.test(nama)) return nama;   // sudah bernomor di Excel
+    const nomor = pakaiKode ? nomorGolongan.get(nama) : urutanGolongan.indexOf(nama) + 1;
+    return `${nomor}. ${nama}`;
+}
+
+let pivotTerakhir = null;
+let barisTerfilterTerakhir = [];
+
+function entriBaru() {
+    return { bnn: 0, polri: 0, jumlah: 0, hb: false, hp: false, hj: false };
+}
+
+function tambahKeEntri(entri, row) {
+    if (bnnColumn && hasValue(row[bnnColumn])) {
+        entri.bnn += toNumber(row[bnnColumn]);
+        entri.hb = true;
+    }
+    if (polriColumn && hasValue(row[polriColumn])) {
+        entri.polri += toNumber(row[polriColumn]);
+        entri.hp = true;
+    }
+    const adaJumlah = totalColumn
+        ? hasValue(row[totalColumn])
+        : (hasValue(row[bnnColumn]) || hasValue(row[polriColumn]));
+    if (adaJumlah) {
+        entri.jumlah += getCaseValue(row);
+        entri.hj = true;
+    }
+}
+
+// Rekap memakai SEMUA baris (golongan + jenis), sama seperti visual referensi.
+// Catatan: karena baris golongan adalah total dari jenis di bawahnya,
+// "Total keseluruhan" memang menghitung tiap kasus dua kali.
+function hitungPivot(filteredRows) {
+    const data = filteredRows;
+
+    const years = [...new Set(
+        data.map(r => String(r[tahunColumn] ?? "").trim()).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+
+    const sel = new Map();      // "golongan||jenis" -> { tahun: entri }
+    const total = {};           // tahun -> entri
+    years.forEach(y => { total[y] = entriBaru(); });
+
+    data.forEach(row => {
+        const y = String(row[tahunColumn] ?? "").trim();
+        const g = namaGolongan(row);
+        const j = String(row[jenisColumn] ?? "").trim();
+        if (!y || !j) return;
+
+        const key = g + "||" + j;
+        if (!sel.has(key)) sel.set(key, {});
+        if (!sel.get(key)[y]) sel.get(key)[y] = entriBaru();
+
+        tambahKeEntri(sel.get(key)[y], row);
+        tambahKeEntri(total[y], row);
+    });
+
+    const groups = [];
+    urutanGolongan.forEach(g => {
+        const jenisList = urutanJenis.get(g)
+            .filter(j => sel.has(g + "||" + j))
+            .map(j => ({ nama: j, perYear: sel.get(g + "||" + j) }));
+        if (jenisList.length) {
+            groups.push({ nama: g, label: labelGolongan(g), jenis: jenisList });
+        }
+    });
+
+    return { years, groups, total };
+}
+
+function buatEl(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined && text !== null) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+}
+
+function sel3(entri) {
+    return [
+        entri && entri.hb ? entri.bnn : null,
+        entri && entri.hp ? entri.polri : null,
+        entri && entri.hj ? entri.jumlah : null
+    ];
+}
+
+function buatTabel(filteredRows) {
+    barisTerfilterTerakhir = filteredRows;
+    pivotTerakhir = hitungPivot(filteredRows);
+
+    const table = document.getElementById("rekapTable");
+    const empty = document.getElementById("rekapEmpty");
+    const wrap = document.getElementById("rekapWrap");
+    table.innerHTML = "";
+
+    const { years, groups, total } = pivotTerakhir;
+
+    if (!years.length || !groups.length) {
+        wrap.style.display = "none";
+        empty.style.display = "block";
+        return;
+    }
+    wrap.style.display = "block";
+    empty.style.display = "none";
+
+    // ----- HEADER -----
+    const thead = document.createElement("thead");
+
+    const tr1 = document.createElement("tr");
+    const corner = buatEl("th", "", "c1");
+    corner.colSpan = 2;
+    tr1.appendChild(corner);
+    years.forEach(y => {
+        const th = buatEl("th", y, "yr");
+        th.colSpan = 3;
+        tr1.appendChild(th);
+    });
+    thead.appendChild(tr1);
+
+    const tr2 = document.createElement("tr");
+    tr2.appendChild(buatEl("th", "Urutan Golongan", "c1"));
+    tr2.appendChild(buatEl("th", "Jenis Narkoba", "c2"));
+    years.forEach(() => {
+        ["BNN", "POLRI", "JUMLAH"].forEach((m, i) => {
+            tr2.appendChild(buatEl("th", m, "met" + (i === 0 ? " yr" : "")));
+        });
+    });
+    thead.appendChild(tr2);
+    table.appendChild(thead);
+
+    // ----- ISI -----
+    const tbody = document.createElement("tbody");
+    let nomorBaris = 0;
+
+    groups.forEach(group => {
+        group.jenis.forEach((jenis, index) => {
+            const tr = document.createElement("tr");
+            if (nomorBaris % 2 === 0) tr.className = "alt";
+            nomorBaris++;
+
+            if (index === 0) {
+                const tdGol = buatEl("td", group.label, "c1");
+                tdGol.rowSpan = group.jenis.length;
+                tr.appendChild(tdGol);
+            }
+            const tdJenis = buatEl("td", jenis.nama, "c2");
+            tdJenis.title = jenis.nama;
+            tr.appendChild(tdJenis);
+
+            years.forEach(y => {
+                sel3(jenis.perYear[y]).forEach(v => {
+                    tr.appendChild(buatEl("td", v === null ? "-" : formatNumber(v), "num"));
+                });
+            });
+            tbody.appendChild(tr);
+        });
+    });
+    table.appendChild(tbody);
+
+    // ----- TOTAL KESELURUHAN -----
+    const tfoot = document.createElement("tfoot");
+    const trTotal = document.createElement("tr");
+    const tdLabel = buatEl("td", "Total keseluruhan", "c1");
+    tdLabel.colSpan = 2;
+    trTotal.appendChild(tdLabel);
+    years.forEach(y => {
+        sel3(total[y]).forEach(v => {
+            trTotal.appendChild(buatEl("td", v === null ? "-" : formatNumber(v), "num"));
+        });
+    });
+    tfoot.appendChild(trTotal);
+    table.appendChild(tfoot);
+}
+
+function downloadExcel() {
+    if (window.CAN_DOWNLOAD === false) {
+        alert("Akun Anda tidak memiliki izin untuk mengunduh data.");
+        return;
+    }
+    if (typeof XLSX === "undefined") {
+        alert("Library Excel gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.");
+        return;
+    }
+    if (!pivotTerakhir || !pivotTerakhir.years.length) {
+        alert("Tidak ada data untuk diunduh dengan filter saat ini.");
+        return;
+    }
+
+    const { years, groups, total } = pivotTerakhir;
+    const dash = v => (v === null ? "-" : v);
+
+    // ----- Sheet 1: rekap (sama dengan tabel di layar) -----
+    const baris1 = ["", ""];
+    const baris2 = ["Urutan Golongan", "Jenis Narkoba"];
+    const merges = [];
+    years.forEach((y, i) => {
+        baris1.push(y, "", "");
+        baris2.push("BNN", "POLRI", "JUMLAH");
+        merges.push({ s: { r: 0, c: 2 + i * 3 }, e: { r: 0, c: 4 + i * 3 } });
+    });
+
+    const aoa = [baris1, baris2];
+    groups.forEach(group => {
+        group.jenis.forEach(jenis => {
+            const line = [group.label, jenis.nama];
+            years.forEach(y => sel3(jenis.perYear[y]).forEach(v => line.push(dash(v))));
+            aoa.push(line);
+        });
+    });
+
+    const lineTotal = ["Total keseluruhan", ""];
+    years.forEach(y => sel3(total[y]).forEach(v => lineTotal.push(dash(v))));
+    aoa.push(lineTotal);
+
+    const ws1 = XLSX.utils.aoa_to_sheet(aoa);
+    ws1["!merges"] = merges;
+    ws1["!cols"] = [{ wch: 24 }, { wch: 34 }]
+        .concat(years.flatMap(() => [{ wch: 9 }, { wch: 9 }, { wch: 10 }]));
+
+    // ----- Sheet 2: data mentah yang sudah terfilter -----
+    const aoa2 = [headers].concat(
+        barisTerfilterTerakhir.map(row => headers.map(h => row[h] ?? ""))
+    );
+    const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+    ws2["!cols"] = headers.map(h => ({ wch: Math.max(10, String(h).length + 2) }));
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws1, "Rekap per Jenis");
+    XLSX.utils.book_append_sheet(wb, ws2, "Data Terfilter");
+
+    const rentang = years.length > 1
+        ? `${years[0]}-${years[years.length - 1]}`
+        : years[0];
+    XLSX.writeFile(wb, `Rekap_Kasus_Narkoba_per_Jenis_${rentang}.xlsx`);
+}
+
+
+// =====================================================
+// INISIALISASI DAN PESAN DIAGNOSTIK
+// =====================================================
+if (!rows.length || !headers.length) {
+    showMessage("Dataset kosong atau belum dikirim dari Django. Periksa view jenis_narkoba.");
+} else if (!tahunColumn || !jenisColumn) {
+    const missing = [];
+    if (!tahunColumn) missing.push("Tahun");
+    if (!jenisColumn) missing.push("Jenis Narkoba");
+    showMessage(`Kolom ${missing.join(" dan ")} tidak ditemukan. Kolom Excel yang terbaca: ${headers.join(", ")}`);
+} else {
+    createOptions("tahunList", tahunValues);
+    createOptions("jenisList", jenisValues);
+    if (!tahunValues.length || !jenisValues.length) {
+        showMessage("Kolom Tahun atau Jenis Narkoba ditemukan, tetapi tidak memiliki nilai.");
+    } else {
+        updateDashboard();
+    }
+}
+
+</script>
+
+</body>
+</html>

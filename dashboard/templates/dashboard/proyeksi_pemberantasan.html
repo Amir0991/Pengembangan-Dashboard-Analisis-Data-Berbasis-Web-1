@@ -1,0 +1,865 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Proyeksi Pemberantasan · Portal BNN</title>
+
+    <!-- Chart.js & DataLabels -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+    <!-- SheetJS: untuk download Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- CSS Dashboard Pemberantasan (sama persis dengan detail.html) -->
+    <link rel="stylesheet" href="{% static 'dashboard/css/detail.css' %}">
+
+    {% include 'dashboard/_head_theme.html' %}
+
+ <style>
+        /* Spesifisitas tinggi agar tidak tertimpa detail.css maupun _head_theme.html */
+        body.app-body .dashboard {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 18px !important;
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+
+        body.app-body .dashboard > .header,
+        body.app-body .dashboard > .navigation,
+        body.app-body .dashboard > .filter-container,
+        body.app-body .dashboard > .statistics,
+        body.app-body .dashboard > .chart-section,
+        body.app-body .dashboard > .table-section {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            position: static !important;
+            inset: auto !important;
+            margin: 0 !important;
+            box-sizing: border-box !important;
+        }
+
+        body.app-body .dashboard > .navigation {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            gap: 12px !important;
+        }
+
+        body.app-body .dashboard > .filter-container {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            gap: 14px !important;
+            align-items: center !important;
+        }
+
+        body.app-body .dashboard > .statistics {
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(180px, 1fr)) !important;
+            gap: 16px !important;
+        }
+        @media (max-width: 1100px) {
+            body.app-body .dashboard > .statistics {
+                grid-template-columns: repeat(2, minmax(160px, 1fr)) !important;
+            }
+        }
+
+        .proj-chart-wrapper {
+            position: relative;
+            height: 340px;
+            width: 100%;
+        }
+
+        body.app-body .dashboard > .table-section .table-responsive {
+            width: 100% !important;
+            overflow-x: auto !important;
+        }
+        .rekap-table {
+            width: 100%;
+            white-space: nowrap;
+        }
+
+        .rekap-table td.col-bidang-merge {
+            font-weight: 700;
+            vertical-align: top;
+            text-align: left !important;
+            border-right: 1px solid rgba(148, 163, 184, 0.25);
+        }
+        .rekap-table td.col-jenis-left {
+            text-align: left !important;
+            font-weight: 500;
+        }
+
+        body.app-body .dashboard > .header {
+            position: relative !important;
+        }
+    </style>
+</head>
+
+<body class="app-body role-{{ role }}">
+{% include 'dashboard/_sidebar.html' %}
+
+<div class="dashboard">
+
+    <!-- HEADER (identik dengan detail.html) -->
+    <header class="header">
+        <h1>PROYEKSI PEMBERANTASAN</h1>
+        <h2>Badan Narkotika Nasional Republik Indonesia</h2>
+        <img
+            src="{% static 'dashboard/images/logo-bnn.png' %}"
+            class="logo"
+            alt="Logo BNN"
+        >
+    </header>
+
+   <!-- NAVIGASI (identik dengan detail.html) -->
+    <div class="navigation">
+        <div class="page-label">
+            BIDANG PEMBERANTASAN — Proyeksi <span id="navJumlahTahun">{{ jumlah_tahun_proyeksi|default:10 }}</span> Tahun Kasus Berdasarkan Jenis Narkoba (<span id="navRentang">{{ rentang_proyeksi }}</span>)
+        </div>
+
+        <div class="nav-buttons">
+            <button class="btn-home" data-url="{% url 'home' %}" onclick="location.href=this.dataset.url">
+                Halaman Utama
+            </button>
+
+            <button class="btn-reset" onclick="resetFilter()">
+                Reset Filter
+            </button>
+        </div>
+    </div>
+
+    <!-- TIGA SLICER: Prediksi (jangka waktu), Tahun proyeksi, Jenis Narkoba -->
+    <div class="filter-container">
+
+        <!-- SLICER PREDIKSI: berapa tahun ke depan (kelipatan 2 tahun, maksimal 10) -->
+        <div class="filter-box">
+            <button class="filter-button" onclick="toggleDropdown('horizonDropdown')">
+                <span id="horizonLabel">Prediksi</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="horizonDropdown">
+                <div class="dropdown-header">
+                    <span>Prediksi ke depan</span>
+                    <span id="horizonCount">0</span>
+                </div>
+
+                <div class="dropdown-list" id="horizonList"></div>
+            </div>
+        </div>
+
+        <!-- SLICER TAHUN (hanya tahun proyeksi) -->
+        <div class="filter-box">
+            <button class="filter-button" onclick="toggleDropdown('tahunDropdown')">
+                <span>Tahun Proyeksi</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="tahunDropdown">
+                <div class="dropdown-header">
+                    <span>Tahun Proyeksi</span>
+                    <span id="tahunCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('tahunList', this.value)"
+                >
+
+                <div class="dropdown-list" id="tahunList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="tahunSelected">0 dipilih</span>
+                    <button id="tahunToggle" onclick="toggleSelectAll('tahunList')">
+                        Pilih semua
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLICER JENIS NARKOBA -->
+        <div class="filter-box">
+            <button class="filter-button" onclick="toggleDropdown('jenisDropdown')">
+                <span>Jenis Narkoba</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="jenisDropdown">
+                <div class="dropdown-header">
+                    <span>Jenis Narkoba</span>
+                    <span id="jenisCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('jenisList', this.value)"
+                >
+
+                <div class="dropdown-list" id="jenisList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="jenisSelected">0 dipilih</span>
+                    <button id="jenisToggle" onclick="toggleSelectAll('jenisList')">
+                        Pilih semua
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STATISTIK / KARTU KPI (menggunakan .statistics & .stat-card dari detail.css) -->
+    <section class="statistics">
+        <div class="stat-card">
+            <p id="kpiAktualLabel">NILAI AKTUAL AKHIR</p>
+            <h2 id="kpiAktualValue">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p id="kpiProjLabel">PROYEKSI KASUS 2030</p>
+            <h2 id="kpiProjValue">0</h2>
+        </div>
+
+        <div class="stat-card" style="display: none;">
+            <p>JUMLAH JENIS NARKOBA</p>
+            <h2 id="kpiJumlahJenis">0</h2>
+        </div>
+
+        <div class="stat-card" style="display: none;">
+            <p>PERIODE PROYEKSI</p>
+            <h2>{{ rentang_proyeksi }}</h2>
+        </div>
+    </section>
+
+    <!-- GRAFIK TREN AKTUAL VS PROYEKSI GM(1,1) -->
+    <section class="chart-section proj-chart-section">
+        <h3 class="chart-title">
+            Tren Kasus Berdasarkan Jenis Narkoba: Aktual vs Proyeksi GM(1,1)
+        </h3>
+
+        <div class="proj-chart-wrapper">
+            <canvas id="chartProyeksiPemberantasan"></canvas>
+        </div>
+
+        <div class="empty-message" id="emptyMessage" style="display:none">
+            Tidak ada data untuk filter yang dipilih.
+        </div>
+    </section>
+
+    <!-- TABEL REKAP PROYEKSI 5 TAHUN (menggunakan .table-section & .rekap-table dari detail.css) -->
+    <section class="table-section">
+        <h3 class="table-title">
+            Tabel Rekap Proyeksi <span id="jumlahTahunProyeksi">{{ jumlah_tahun_proyeksi|default:10 }}</span> Tahun per Jumlah Kasus Jenis Narkoba per Tahun
+        </h3>
+
+        <div class="table-filter-info">
+            <span>Rekap berdasarkan Bidang / Jenis Narkoba / Tahun (Aktual & Proyeksi GM(1,1))</span>
+            <span id="tableRecordCount">0 Jenis Narkoba</span>
+            <button type="button" class="btn-excel" onclick="downloadExcel()">
+                ⬇ Download Excel
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="rekap-table" id="rekapTable">
+                <thead id="rekapHead"></thead>
+                <tbody id="rekapBody"></tbody>
+                <tfoot id="rekapFoot"></tfoot>
+            </table>
+        </div>
+
+        <div id="tableEmpty" class="table-empty" style="display:none">
+            Tidak ada data untuk filter yang dipilih.
+        </div>
+    </section>
+
+</div> <!-- akhir .dashboard -->
+
+<!-- DATA PROYEKSI DARI DJANGO -->
+{{ records_proyeksi|json_script:"dataProyeksiPemberantasan" }}
+
+<script>
+    Chart.register(ChartDataLabels);
+
+    const rawData = JSON.parse(
+        document.getElementById("dataProyeksiPemberantasan").textContent || "[]"
+    );
+
+    function formatNumber(value) {
+        return Number(value || 0).toLocaleString("id-ID");
+    }
+
+    function formatRingkas(val) {
+        if (val >= 1000) {
+            const k = (val / 1000).toFixed(1).replace(/\.0$/, "");
+            return k + "k";
+        }
+        return formatNumber(val);
+    }
+
+    const adalahAktual = d => String(d.Tipe).toLowerCase() === "aktual";
+    const adalahProyeksi = d => String(d.Tipe).toLowerCase() === "proyeksi";
+    const urutAngka = (a, b) => Number(a) - Number(b);
+
+    // Tahun aktual selalu tampil di grafik dan tabel (sebagai pembanding), jadi tidak ada
+    // di slicer. Slicer hanya berisi tahun proyeksi.
+    const tahunAktualValues = [...new Set(
+        rawData.filter(adalahAktual).map(d => String(d.Tahun))
+    )].sort(urutAngka);
+
+    const tahunProyeksiSemua = [...new Set(
+        rawData.filter(adalahProyeksi).map(d => String(d.Tahun))
+    )].sort(urutAngka);
+
+    // Slicer Prediksi: 2, 4, 6, 8, 10 tahun ke depan (dibatasi oleh data proyeksi dari server)
+    const HORIZON_MAKS = 10;
+
+    const HORIZON_OPSI = (function () {
+        const tersedia = Math.min(tahunProyeksiSemua.length, HORIZON_MAKS);
+        const daftar = [];
+        for (let n = 2; n <= tersedia; n += 2) daftar.push(n);
+        if (!daftar.length && tersedia > 0) daftar.push(tersedia);
+        return daftar;
+    })();
+
+    // Tampilan awal: prediksi terjauh yang tersedia
+    const HORIZON_AWAL = HORIZON_OPSI.length ? HORIZON_OPSI[HORIZON_OPSI.length - 1] : 0;
+    let horizonAktif = HORIZON_AWAL;
+
+    // Tahun proyeksi yang masuk jangkauan prediksi saat ini
+    const tahunDalamHorizon = () => tahunProyeksiSemua.slice(0, horizonAktif);
+
+    const volumeJenis = {};
+    rawData.forEach(d => {
+        volumeJenis[d.Jenis] = (volumeJenis[d.Jenis] || 0) + Number(d.Nilai || 0);
+    });
+    const jenisValues = Object.keys(volumeJenis).sort(
+        (a, b) => volumeJenis[b] - volumeJenis[a]
+    );
+
+    // ========================================
+    // SLICER CHECKBOX (identik dengan detail.html)
+    // ========================================
+    function createOptions(containerId, values) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+
+        values.forEach(value => {
+            const label = document.createElement("div");
+            label.className = "filter-option";
+
+            const left = document.createElement("div");
+            left.className = "option-left";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = value;
+            checkbox.checked = true;
+            checkbox.addEventListener("change", updateDashboard);
+
+            const text = document.createElement("label");
+            text.textContent = value;
+            text.addEventListener("click", () => {
+                checkbox.checked = !checkbox.checked;
+                updateDashboard();
+            });
+
+            left.appendChild(checkbox);
+            left.appendChild(text);
+
+            const count = document.createElement("span");
+            count.className = "option-count";
+            count.textContent = rawData.filter(d =>
+                String(containerId === "tahunList" ? d.Tahun : d.Jenis) === value
+            ).length;
+
+            label.appendChild(left);
+            label.appendChild(count);
+            container.appendChild(label);
+        });
+
+        updateSelectedCount(containerId);
+    }
+
+    // ========================================
+    // SLICER PREDIKSI (pilih satu: 2 / 4 / 6 / 8 / 10 tahun ke depan)
+    // ========================================
+    function perbaruiLabelHorizon() {
+        document.getElementById("horizonLabel").textContent =
+            horizonAktif ? `Prediksi: ${horizonAktif} tahun` : "Prediksi";
+        document.getElementById("horizonCount").textContent = horizonAktif;
+    }
+
+    function buatOpsiHorizon() {
+        const container = document.getElementById("horizonList");
+        container.innerHTML = "";
+
+        HORIZON_OPSI.forEach(n => {
+            const baris = document.createElement("div");
+            baris.className = "filter-option";
+
+            const kiri = document.createElement("div");
+            kiri.className = "option-left";
+
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = "horizon";
+            radio.value = String(n);
+            radio.checked = n === horizonAktif;
+            radio.addEventListener("change", () => pilihHorizon(n));
+
+            const teks = document.createElement("label");
+            teks.textContent =
+                `${n} tahun (${tahunProyeksiSemua[0]}–${tahunProyeksiSemua[n - 1]})`;
+            teks.addEventListener("click", () => {
+                radio.checked = true;
+                pilihHorizon(n);
+            });
+
+            kiri.appendChild(radio);
+            kiri.appendChild(teks);
+            baris.appendChild(kiri);
+            container.appendChild(baris);
+        });
+    }
+
+    function pilihHorizon(n) {
+        horizonAktif = n;
+        perbaruiLabelHorizon();
+
+        // slicer Tahun dibangun ulang: semua tahun dalam jangkauan baru terpilih
+        createOptions("tahunList", tahunDalamHorizon());
+
+        const dropdown = document.getElementById("horizonDropdown");
+        if (dropdown) dropdown.classList.remove("active");
+
+        updateDashboard();
+    }
+
+    function getSelected(containerId) {
+        return [...document.querySelectorAll("#" + containerId + " input:checked")].map(
+            input => input.value
+        );
+    }
+
+    function updateSelectedCount(containerId) {
+        const selected = getSelected(containerId);
+        const prefix = containerId === "tahunList" ? "tahun" : "jenis";
+        document.getElementById(prefix + "Selected").textContent = selected.length + " dipilih";
+        document.getElementById(prefix + "Count").textContent = selected.length;
+    }
+
+    function toggleSelectAll(containerId) {
+        const checkboxes = document.querySelectorAll("#" + containerId + " input[type='checkbox']");
+        const allChecked = [...checkboxes].every(cb => cb.checked);
+        checkboxes.forEach(cb => { cb.checked = !allChecked; });
+        updateDashboard();
+    }
+
+    function searchOptions(containerId, keyword) {
+        const options = document.querySelectorAll("#" + containerId + " .filter-option");
+        options.forEach(option => {
+            const text = option.textContent.toLowerCase();
+            option.style.display = text.includes(keyword.toLowerCase()) ? "flex" : "none";
+        });
+    }
+
+    function toggleDropdown(id) {
+        const dropdown = document.getElementById(id);
+        const wasActive = dropdown.classList.contains("active");
+        document.querySelectorAll(".dropdown").forEach(item => item.classList.remove("active"));
+        if (!wasActive) dropdown.classList.add("active");
+    }
+
+    document.addEventListener("click", function (event) {
+        if (!event.target.closest(".filter-box")) {
+            document.querySelectorAll(".dropdown").forEach(item => item.classList.remove("active"));
+        }
+        if (!event.target.closest("#navMenu")) tutupNavMenu();
+    });
+
+    function tutupNavMenu() {
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        if (!menu) return;
+        menu.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleNavMenu(event) {
+        event.stopPropagation();
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        const buka = !menu.classList.contains("open");
+        menu.classList.toggle("open", buka);
+        btn.setAttribute("aria-expanded", buka ? "true" : "false");
+    }
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") tutupNavMenu();
+    });
+
+    // ========================================
+    // UPDATE DASHBOARD (KPI, GRAFIK, TABEL)
+    // ========================================
+    let chartInstance = null;
+    let rekapTerakhir = null;
+
+    function isDarkTheme() {
+        return !document.documentElement.classList.contains("theme-light");
+    }
+
+    function updateDashboard() {
+        updateSelectedCount("tahunList");
+        updateSelectedCount("jenisList");
+
+        const tahunProyeksiDipilih = getSelected("tahunList");
+        const selectedJenis = getSelected("jenisList");
+
+        // Tahun aktual selalu ikut; tahun proyeksi hanya yang dipilih di slicer
+        const selectedYears = [...tahunAktualValues, ...tahunProyeksiDipilih].sort(urutAngka);
+
+        const filteredByJenis = rawData.filter(d => selectedJenis.includes(String(d.Jenis)));
+        const filteredRows = filteredByJenis.filter(d => selectedYears.includes(String(d.Tahun)));
+
+        // Judul tabel dan label navigasi: jumlah dan rentang tahun proyeksi yang tampil
+        const proyeksiUrut = tahunProyeksiDipilih.slice().sort(urutAngka);
+        const elJumlah = document.getElementById("jumlahTahunProyeksi");
+        if (elJumlah) elJumlah.textContent = proyeksiUrut.length;
+        const elNavJumlah = document.getElementById("navJumlahTahun");
+        if (elNavJumlah) elNavJumlah.textContent = proyeksiUrut.length;
+        const elNavRentang = document.getElementById("navRentang");
+        if (elNavRentang) {
+            elNavRentang.textContent = proyeksiUrut.length
+                ? (proyeksiUrut.length > 1
+                    ? `${proyeksiUrut[0]}-${proyeksiUrut[proyeksiUrut.length - 1]}`
+                    : proyeksiUrut[0])
+                : "-";
+        }
+
+        // Tahun aktual terakhir & proyeksi terakhir dari data yang dipilih
+        const tahunAktualList = [...new Set(
+            filteredRows.filter(d => String(d.Tipe).toLowerCase() === "aktual").map(d => Number(d.Tahun))
+        )].sort((a, b) => a - b);
+
+        const tahunProjList = [...new Set(
+            filteredRows.filter(d => String(d.Tipe).toLowerCase() === "proyeksi").map(d => Number(d.Tahun))
+        )].sort((a, b) => a - b);
+
+        const thAktualAkhir = tahunAktualList.length ? tahunAktualList[tahunAktualList.length - 1] : null;
+        const thProjAkhir = tahunProjList.length ? tahunProjList[tahunProjList.length - 1] : null;
+        const thProjAwal = tahunProjList.length ? tahunProjList[0] : 2026;
+
+        // KPI 1: Nilai Aktual Akhir
+        const totalAktualAkhir = thAktualAkhir !== null
+            ? filteredRows
+                .filter(d => String(d.Tipe).toLowerCase() === "aktual" && Number(d.Tahun) === thAktualAkhir)
+                .reduce((s, r) => s + Number(r.Nilai || 0), 0)
+            : 0;
+
+        document.getElementById("kpiAktualLabel").textContent =
+            thAktualAkhir ? `NILAI AKTUAL AKHIR (${thAktualAkhir})` : "NILAI AKTUAL AKHIR";
+        document.getElementById("kpiAktualValue").textContent = formatNumber(totalAktualAkhir);
+
+        // KPI 2: Proyeksi Kasus Tahun Terakhir
+        const totalProjAkhir = thProjAkhir !== null
+            ? filteredRows
+                .filter(d => String(d.Tipe).toLowerCase() === "proyeksi" && Number(d.Tahun) === thProjAkhir)
+                .reduce((s, r) => s + Number(r.Nilai || 0), 0)
+            : 0;
+
+        document.getElementById("kpiProjLabel").textContent =
+            thProjAkhir ? `PROYEKSI KASUS ${thProjAkhir}` : "PROYEKSI KASUS";
+        document.getElementById("kpiProjValue").textContent = formatNumber(totalProjAkhir);
+
+        // KPI 3: Jumlah Jenis Narkoba Terpilih
+        document.getElementById("kpiJumlahJenis").textContent = formatNumber(selectedJenis.length);
+
+        buatGrafikProyeksi(filteredRows, selectedYears);
+        buatTabelRekap(filteredRows, selectedYears, selectedJenis, thProjAwal);
+    }
+
+    function buatGrafikProyeksi(filteredRows, selectedYears) {
+        const canvas = document.getElementById("chartProyeksiPemberantasan");
+        const empty = document.getElementById("emptyMessage");
+
+        const yearsSorted = selectedYears.slice().sort((a, b) => Number(a) - Number(b));
+        const hasData = filteredRows.length > 0 && yearsSorted.length > 0;
+
+        canvas.style.display = hasData ? "block" : "none";
+        empty.style.display = hasData ? "none" : "block";
+
+        if (chartInstance) {
+            chartInstance.destroy();
+            chartInstance = null;
+        }
+        if (!hasData) return;
+
+        const seriAktual = yearsSorted.map(th => {
+            const rows = filteredRows.filter(
+                d => String(d.Tahun) === th && String(d.Tipe).toLowerCase() === "aktual"
+            );
+            return rows.length ? rows.reduce((s, r) => s + Number(r.Nilai || 0), 0) : null;
+        });
+
+        const seriProyeksi = yearsSorted.map(th => {
+            const rows = filteredRows.filter(
+                d => String(d.Tahun) === th && String(d.Tipe).toLowerCase() === "proyeksi"
+            );
+            return rows.length ? rows.reduce((s, r) => s + Number(r.Nilai || 0), 0) : null;
+        });
+
+        const textColor = isDarkTheme() ? "#e2e8f0" : "#1e293b";
+        const gridColor = isDarkTheme() ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.1)";
+
+        chartInstance = new Chart(canvas, {
+            type: "line",
+            data: {
+                labels: yearsSorted,
+                datasets: [
+                    {
+                        label: "Nilai Aktual",
+                        data: seriAktual,
+                        yAxisID: "y",
+                        borderColor: "#438dff",
+                        backgroundColor: "#438dff",
+                        pointBackgroundColor: "#438dff",
+                        pointRadius: 4,
+                        borderWidth: 2.5,
+                        tension: 0.15,
+                        spanGaps: false
+                    },
+                    {
+                        label: "Nilai Proyeksi",
+                        data: seriProyeksi,
+                        yAxisID: "y",
+                        borderColor: "#f59e0b",
+                        backgroundColor: "#f59e0b",
+                        pointBackgroundColor: "#f59e0b",
+                        pointRadius: 4,
+                        borderWidth: 2.5,
+                        tension: 0.15,
+                        spanGaps: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { top: 26, right: 12, left: 12 } },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: "top",
+                        align: "center",
+                        labels: { color: textColor, font: { size: 11 } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => `${ctx.dataset.label}: ${formatNumber(ctx.raw)}`
+                        }
+                    },
+                    datalabels: {
+                        align: "top",
+                        offset: 5,
+                        font: { size: 10.5, weight: "bold" },
+                        formatter: v => (v === null ? "" : formatRingkas(v)),
+                        color: ctx => (ctx.datasetIndex === 1 ? "#ffffff" : textColor),
+                        backgroundColor: ctx => (ctx.datasetIndex === 1 ? "#0f172a" : "transparent"),
+                        borderRadius: 4,
+                        padding: ctx => (ctx.datasetIndex === 1 ? { top: 2, bottom: 2, left: 5, right: 5 } : 0)
+                    }
+                },
+                scales: {
+                    x: {
+                        offset: true,
+                        ticks: { color: textColor, font: { size: 10.5 } },
+                        grid: { color: gridColor }
+                    },
+                    y: {
+                        type: "linear",
+                        position: "left",
+                        beginAtZero: true,
+                        grace: "15%",
+                        title: { display: true, text: "Nilai", color: textColor },
+                        ticks: { color: textColor, callback: v => formatRingkas(v) },
+                        grid: { color: gridColor }
+                    }
+                }
+            }
+        });
+    }
+
+    function buatTabelRekap(filteredRows, selectedYears, selectedJenis, thProjAwal) {
+        const thead = document.getElementById("rekapHead");
+        const tbody = document.getElementById("rekapBody");
+        const tfoot = document.getElementById("rekapFoot");
+        const empty = document.getElementById("tableEmpty");
+
+        thead.innerHTML = "";
+        tbody.innerHTML = "";
+        tfoot.innerHTML = "";
+        rekapTerakhir = null;
+
+        const years = selectedYears.slice().sort((a, b) => Number(a) - Number(b));
+        const jenisList = jenisValues.filter(j => selectedJenis.includes(j));
+
+        document.getElementById("tableRecordCount").textContent =
+            jenisList.length + " Jenis Narkoba";
+
+        if (!years.length || !jenisList.length) {
+            empty.style.display = "block";
+            return;
+        }
+        empty.style.display = "none";
+
+        // Header Tabel
+        const trHead = document.createElement("tr");
+        ["Bidang", "Jenis Narkoba"].forEach(lbl => {
+            const th = document.createElement("th");
+            th.textContent = lbl;
+            th.style.textAlign = "left";
+            trHead.appendChild(th);
+        });
+
+        years.forEach(yr => {
+            const th = document.createElement("th");
+            th.textContent = yr;
+            if (Number(yr) === Number(thProjAwal)) th.classList.add("col-proj-awal");
+            trHead.appendChild(th);
+        });
+        thead.appendChild(trHead);
+
+        // Isi Baris per Jenis Narkoba
+        const totals = {};
+        years.forEach(yr => { totals[yr] = 0; });
+
+        const matrix = {};
+
+        jenisList.forEach((jenis, idx) => {
+            matrix[jenis] = {};
+            const tr = document.createElement("tr");
+
+            if (idx === 0) {
+                const tdBidang = document.createElement("td");
+                tdBidang.rowSpan = jenisList.length;
+                tdBidang.className = "col-bidang-merge";
+                tdBidang.textContent = "Pemberantasan";
+                tr.appendChild(tdBidang);
+            }
+
+            const tdJenis = document.createElement("td");
+            tdJenis.className = "col-jenis-left";
+            tdJenis.textContent = jenis;
+            tr.appendChild(tdJenis);
+
+            years.forEach(yr => {
+                const td = document.createElement("td");
+                if (Number(yr) === Number(thProjAwal)) td.classList.add("col-proj-awal");
+
+                const match = filteredRows.find(
+                    d => String(d.Jenis) === jenis && String(d.Tahun) === yr
+                );
+                if (match && Number(match.Nilai) !== 0) {
+                    const val = Number(match.Nilai);
+                    totals[yr] += val;
+                    matrix[jenis][yr] = val;
+                    td.textContent = formatNumber(val);
+                } else {
+                    matrix[jenis][yr] = 0;
+                    td.textContent = "-";
+                }
+                tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+        });
+
+        // Baris Grand Total
+        const trTotal = document.createElement("tr");
+        const tdTotalLbl = document.createElement("td");
+        tdTotalLbl.colSpan = 2;
+        tdTotalLbl.style.textAlign = "left";
+        tdTotalLbl.textContent = "Grand total";
+        trTotal.appendChild(tdTotalLbl);
+
+        years.forEach(yr => {
+            const td = document.createElement("td");
+            if (Number(yr) === Number(thProjAwal)) td.classList.add("col-proj-awal");
+            td.textContent = formatNumber(totals[yr]);
+            trTotal.appendChild(td);
+        });
+        tfoot.appendChild(trTotal);
+
+        rekapTerakhir = { years, jenisList, matrix, totals };
+    }
+
+    function resetFilter() {
+        // Prediksi kembali ke jangkauan awal; tahun proyeksi dibangun ulang dan terpilih semua
+        horizonAktif = HORIZON_AWAL;
+        perbaruiLabelHorizon();
+        buatOpsiHorizon();
+        createOptions("tahunList", tahunDalamHorizon());
+
+        document.querySelectorAll(".dropdown input[type='checkbox']").forEach(cb => { cb.checked = true; });
+        document.querySelectorAll(".search-box").forEach(inp => { inp.value = ""; });
+        document.querySelectorAll(".filter-option").forEach(opt => { opt.style.display = "flex"; });
+        updateDashboard();
+    }
+
+    // ========================================
+    // DOWNLOAD EXCEL (identik dengan detail.html)
+    // ========================================
+    function downloadExcel() {
+        if (window.CAN_DOWNLOAD === false) {
+            alert("Akun Anda tidak memiliki izin untuk mengunduh data.");
+            return;
+        }
+        if (typeof XLSX === "undefined" || !rekapTerakhir) {
+            alert("Tidak ada data untuk diunduh.");
+            return;
+        }
+
+        const { years, jenisList, matrix, totals } = rekapTerakhir;
+        const aoa = [["Bidang", "Jenis Narkoba"].concat(years)];
+
+        jenisList.forEach((jenis, idx) => {
+            const row = [idx === 0 ? "Pemberantasan" : "", jenis];
+            years.forEach(yr => row.push(matrix[jenis][yr] ?? 0));
+            aoa.push(row);
+        });
+
+        aoa.push(["Grand total", ""].concat(years.map(yr => totals[yr] ?? 0)));
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws["!cols"] = [{ wch: 18 }, { wch: 32 }].concat(years.map(() => ({ wch: 12 })));
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Proyeksi GM11");
+        XLSX.writeFile(wb, "Proyeksi_Pemberantasan_Jenis_Narkoba.xlsx");
+    }
+
+    // Inisialisasi
+    perbaruiLabelHorizon();
+    buatOpsiHorizon();
+    createOptions("tahunList", tahunDalamHorizon());
+    createOptions("jenisList", jenisValues);
+    updateDashboard();
+</script>
+
+</body>
+</html>

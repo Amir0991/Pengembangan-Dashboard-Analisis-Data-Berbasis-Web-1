@@ -1,0 +1,78 @@
+{% extends 'dashboard/layout.html' %}
+
+{% block title %}Kelola Pengguna · Portal BNN{% endblock %}
+
+{% block content %}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Administrasi</p>
+        <h1>Kelola Pengguna</h1>
+        <p class="muted">Atur peran dan status akun, atau buat akun langsung (misalnya Operator Pimpinan).</p>
+    </div>
+    <a href="{% url 'persetujuan' %}" class="btn btn-ghost">Permintaan Akses</a>
+</header>
+
+<section class="panel">
+    <div class="panel-head"><h2>Daftar pengguna</h2></div>
+
+    <div class="table-scroll">
+        <table class="tbl">
+            <thead>
+                <tr><th>Pengguna</th><th>Satuan kerja</th><th>Peran</th><th>Status</th><th class="col-aksi">Aksi</th></tr>
+            </thead>
+            <tbody>
+                {% for p in daftar_akun %}
+                <tr>
+                    <td><strong>{{ p.nama_tampil }}</strong><br><span class="muted">@{{ p.user.username }}</span></td>
+                    <td>{{ p.instansi|default:"-" }}</td>
+
+                    {% if p.user_id == request.user.id %}
+                    <td><span class="role-chip role-{{ p.role }}">{{ p.get_role_display }}</span></td>
+                    <td><span class="badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                    <td class="col-aksi"><span class="muted">Akun Anda</span></td>
+                    {% else %}
+                    <td colspan="2">
+                        <form method="post" action="{% url 'ubah_pengguna' p.id %}" class="inline-form">
+                            {% csrf_token %}
+                            <select name="role" class="input" aria-label="Peran">
+                                {% for value, label in role_choices %}
+                                <option value="{{ value }}"{% if p.role == value %} selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="status" class="input" aria-label="Status">
+                                {% for value, label in status_choices %}
+                                <option value="{{ value }}"{% if p.status == value %} selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
+                        </form>
+                    </td>
+                    <td class="col-aksi">
+                        <form method="post" action="{% url 'hapus_pengguna' p.id %}"
+                              onsubmit="return confirm('Hapus akun {{ p.user.username|escapejs }}? Tindakan ini tidak bisa dibatalkan.')">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>Buat akun baru</h2></div>
+
+    <form method="post" class="auth-form two-col" novalidate>
+        {% csrf_token %}
+        {% include 'accounts/_form_fields.html' %}
+        <div class="field full">
+            <button type="submit" class="btn btn-primary">Buat akun</button>
+        </div>
+    </form>
+</section>
+
+{% endblock %}

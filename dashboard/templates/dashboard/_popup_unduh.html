@@ -1,0 +1,44 @@
+{# Pop-up pilihan unduh untuk tombol "Unduh" di tabel dataset #}
+<style>
+    .dlg-unduh { width: min(420px, calc(100vw - 32px)); padding: 22px; box-sizing: border-box;
+        background: var(--pn); color: var(--tx); border: 1px solid var(--bd2); border-radius: 16px; }
+    .dlg-unduh::backdrop { background: rgba(0, 0, 0, .6); }
+    .dlg-unduh h3 { margin: 0 0 6px; }
+    .dlg-unduh p { margin: 0 0 16px; overflow-wrap: anywhere; }
+    .dlg-unduh .pilihan { display: grid; gap: 10px; }
+</style>
+
+<dialog class="dlg-unduh" id="dlgUnduh" aria-labelledby="judulUnduh">
+    <h3 id="judulUnduh">Unduh Data</h3>
+    <p class="muted" id="namaUnduh"></p>
+    <div class="pilihan">
+        <a class="btn btn-primary" id="unduhLengkap" href="#">Semua data</a>
+        <a class="btn btn-ghost" id="unduhStruktur" href="#">Struktur kolom</a>
+        <button type="button" class="btn btn-ghost" id="batalUnduh">Batal</button>
+    </div>
+</dialog>
+
+<script>
+(function () {
+    var dlg = document.getElementById("dlgUnduh");
+    if (!dlg || !dlg.showModal) return;   // browser lama: tombol Unduh tetap mengunduh langsung
+
+    document.addEventListener("click", function (e) {
+        var link = e.target.closest('a[href$="/unduh/"]');
+        if (!link || dlg.contains(link)) return;
+        e.preventDefault();
+        var baris = link.closest("tr");
+        document.getElementById("namaUnduh").textContent = baris ? baris.cells[1].textContent.trim() : "";
+        document.getElementById("unduhLengkap").href = link.href;
+        document.getElementById("unduhStruktur").href = link.href + "?mode=struktur";
+        dlg.showModal();
+    });
+
+    dlg.addEventListener("click", function (e) {
+        // tutup setelah memilih, menekan Batal, atau klik di luar kotak
+        if (e.target === dlg || e.target.closest("a, #batalUnduh")) {
+            setTimeout(function () { dlg.close(); }, 0);
+        }
+    });
+})();
+</script>

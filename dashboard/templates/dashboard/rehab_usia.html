@@ -1,0 +1,1377 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pasien Rehabilitasi Berdasarkan Kelompok Usia</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- SheetJS: untuk download Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- CSS Dashboard (memakai desain yang sama dengan dashboard bidang lain) -->
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/rehabilitasi.css' %}">
+
+    {% include 'dashboard/_head_theme.html' %}
+</head>
+
+<body class="app-body role-{{ role }}">
+{% include 'dashboard/_sidebar.html' %}
+
+<div class="dashboard">
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <h1>PASIEN REHABILITASI BERDASARKAN KELOMPOK USIA</h1>
+
+        <h2>Badan Narkotika Nasional Republik Indonesia</h2>
+
+        <img
+            src="{% static 'dashboard/images/logo-bnn.png' %}"
+            class="logo"
+            alt="Logo BNN"
+        >
+
+    </header>
+
+
+    <!-- NAVIGASI -->
+
+    <div class="navigation">
+
+        <div class="page-label">
+            BIDANG REHABILITASI — Pasien Rehabilitasi > Kelompok Usia
+        </div>
+
+        <div class="nav-buttons">
+
+            <button class="btn-home" onclick="location.href='/'">
+                Halaman Utama
+            </button>
+
+            {% if nav_id %}
+            <div class="nav-menu" id="navMenu">
+
+                <button type="button" class="btn-menu" id="navMenuBtn"
+                        aria-haspopup="true" aria-expanded="false"
+                        onclick="toggleNavMenu(event)">
+                    Dashboard Lainnya <span>▼</span>
+                </button>
+
+                <div class="nav-menu-list" id="navMenuList" role="menu">
+                    <a href="{% url 'rehabilitasi' nav_id %}" role="menuitem">Per Provinsi</a>
+                    <a href="{% url 'rehab_jenis' nav_id %}" role="menuitem">Jenis Narkoba</a>
+                    <a href="{% url 'rehab_kelamin' nav_id %}" role="menuitem">Jenis Kelamin</a>
+                    <a href="{% url 'rehab_usia' nav_id %}" role="menuitem">Kelompok Usia</a>
+                    <a href="{% url 'rehab_pendidikan' nav_id %}" role="menuitem">Pendidikan</a>
+                    <a href="{% url 'rehab_pekerjaan' nav_id %}" role="menuitem">Pekerjaan</a>
+                    <a href="{% url 'rehab_kawin' nav_id %}" role="menuitem">Status Perkawinan</a>
+                    <a href="{% url 'rehab_fasilitas' nav_id %}" role="menuitem">Fasilitas</a>
+                    <a href="{% url 'rehab_rujukan' nav_id %}" role="menuitem">Status Rujukan</a>
+                </div>
+            </div>
+            {% endif %}
+
+            <button class="btn-reset" onclick="resetFilter()">
+                Reset Filter
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- SLICER -->
+
+    <div class="filter-container">
+
+        <!-- SLICER TAHUN -->
+
+        <div class="filter-box">
+
+            <button class="filter-button" onclick="toggleDropdown('tahunDropdown')">
+                <span>Tahun</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="tahunDropdown">
+
+                <div class="dropdown-header">
+                    <span>Tahun (Filter)</span>
+                    <span id="tahunCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('tahunList', this.value)"
+                >
+
+                <div class="dropdown-list" id="tahunList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="tahunSelected">0 dipilih</span>
+                    <button id="tahunToggle"
+                            onclick="toggleSelectAll('tahunList')">
+                        Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SLICER FASILITAS -->
+
+        <div class="filter-box" id="fasilitasBox">
+
+            <button class="filter-button" onclick="toggleDropdown('fasilitasDropdown')">
+                <span>Fasilitas</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="fasilitasDropdown">
+
+                <div class="dropdown-header">
+                    <span>Fasilitas (Filter)</span>
+                    <span id="fasilitasCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('fasilitasList', this.value)"
+                >
+
+                <div class="dropdown-list" id="fasilitasList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="fasilitasSelected">0 dipilih</span>
+                    <button id="fasilitasToggle"
+                            onclick="toggleSelectAll('fasilitasList')">
+                        Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SLICER KELOMPOK USIA -->
+
+        <div class="filter-box">
+
+            <button class="filter-button" onclick="toggleDropdown('jenisDropdown')">
+                <span>Kelompok Usia</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="jenisDropdown">
+
+                <div class="dropdown-header">
+                    <span>Kelompok Usia (Filter)</span>
+                    <span id="jenisCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('jenisList', this.value)"
+                >
+
+                <div class="dropdown-list" id="jenisList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="jenisSelected">0 dipilih</span>
+                    <button id="jenisToggle"
+                            onclick="toggleSelectAll('jenisList')">
+                        Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- STATISTIK -->
+
+    <section class="statistics">
+
+        <div class="stat-card">
+            <p>JUMLAH PASIEN REHABILITASI</p>
+            <h2 id="totalPasien">0</h2>
+        </div>
+
+        <div class="stat-card" id="kartuFasilitas" style="display: none;">
+            <p>JUMLAH FASILITAS</p>
+            <h2 id="totalFasilitas">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>JUMLAH KATEGORI</p>
+            <h2 id="totalJenis">0</h2>
+        </div>
+
+    </section>
+
+
+    <!-- GRAFIK TAMBAHAN -->
+
+    <section class="additional-charts" style="display:grid; grid-template-columns:1fr;">
+
+        <!-- PASIEN PER KELOMPOK USIA -->
+        <div class="additional-chart-card">
+
+            <h3>Pasien Berdasarkan Kelompok Usia</h3>
+
+            <div class="additional-chart-wrapper">
+                <canvas id="topJenisChart"></canvas>
+            </div>
+
+            <div id="topJenisEmpty" class="chart-empty">
+                Data kelompok usia belum tersedia.
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- TABEL REKAP -->
+
+    <section class="table-section">
+
+        <h3 class="table-title">
+            Tabel Rekap Pasien Rehabilitasi Berdasarkan Kelompok Usia
+        </h3>
+
+        <div class="table-filter-info">
+            <span>Tahun / Jumlah</span>
+            <span id="tableRecordCount">0 Fasilitas</span>
+            <button type="button" class="btn-excel" onclick="downloadExcel()">
+                ⬇ Download Excel
+            </button>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="rekap-table" id="rekapTable">
+                <thead id="rekapHead"></thead>
+                <tbody id="rekapBody"></tbody>
+                <tfoot id="rekapFoot"></tfoot>
+            </table>
+
+        </div>
+
+        <div id="tableEmpty" class="table-empty" style="display:none">
+            Tidak ada data untuk filter yang dipilih.
+        </div>
+
+    </section>
+
+</div> <!-- akhir .dashboard -->
+
+
+<!-- DATA DARI DJANGO -->
+
+{{ dataset.rows|json_script:"dataset-rows" }}
+{{ dataset.headers|json_script:"dataset-headers" }}
+
+
+<script>
+
+    // ========================================
+    // MEMBACA DATA EXCEL DARI DJANGO
+    // ========================================
+
+    let rows = JSON.parse(
+        document.getElementById("dataset-rows").textContent
+    );
+
+    const headers = JSON.parse(
+        document.getElementById("dataset-headers").textContent
+    );
+
+
+    // Rapikan teks: spasi ganda / spasi tak terlihat dibuang
+    function bersihkan(text) {
+        return String(text ?? "")
+            .replace(/[ ​-‍﻿]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function cariHeader(uji) {
+        return headers.find(h => uji(bersihkan(h).toLowerCase()));
+    }
+
+
+    // ========================================
+    // MEMBACA ANGKA
+    // ========================================
+
+    function toNumber(value) {
+
+        if (typeof value === "number") {
+            return Number.isFinite(value) ? value : 0;
+        }
+
+        if (value === null || value === undefined || value === "") {
+            return 0;
+        }
+
+        let text = String(value).trim();
+
+        // Format angka Indonesia: 1.234,56
+        if (text.includes(",") && text.includes(".")) {
+            text = text.replace(/\./g, "").replace(",", ".");
+        } else if (text.includes(",")) {
+            text = text.replace(",", ".");
+        } else if (/^-?\d{1,3}(\.\d{3})+$/.test(text)) {
+            // 1.134 / 12.345.678 = pemisah ribuan
+            text = text.replace(/\./g, "");
+        }
+
+        text = text.replace(/[^\d.-]/g, "");
+
+        const result = Number(text);
+
+        return Number.isFinite(result) ? result : 0;
+    }
+
+    function formatNumber(value) {
+        return Number(value).toLocaleString("id-ID");
+    }
+
+    // 22800 -> "22,8 rb" ; 950 -> "950"
+    function formatRibu(value) {
+
+        const v = Number(value) || 0;
+
+        if (Math.abs(v) >= 1000) {
+            return (v / 1000)
+                .toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " rb";
+        }
+
+        return v.toLocaleString("id-ID");
+    }
+
+    function teksTahun(value) {
+        if (typeof value === "number" && Number.isInteger(value)) return String(value);
+        return String(value ?? "").trim().replace(/\.0+$/, "");
+    }
+
+
+    // ========================================
+    // MENENTUKAN KOLOM
+    //
+    // Header Excel: Tahun | Fasilitas | Kelompok Usia | Laki-Laki | Perempuan | Jumlah | Catatan
+    //
+    // Bila kelompok usia berbentuk kolom (Tahun | 15-19 | 20-24 | ...),
+    // setiap kolom angka dianggap satu kelompok usia.
+    // Hasilnya diseragamkan menjadi daftar: { tahun, fasilitas, jenis, nilai }
+    // (nama "jenis" di kode = kelompok usia).
+    // ========================================
+
+    const tahunColumn = cariHeader(h => h === "tahun");
+
+    const jenisColumn = cariHeader(h =>
+        h.includes("usia") || h.includes("umur") || h.includes("kelompok") ||
+        h.includes("kategori")
+    );
+
+    const fasilitasColumn = cariHeader(h => h.includes("fasilitas"));
+
+    const lakiColumn = cariHeader(h => h.includes("laki"));
+    const perempuanColumn = cariHeader(h => h.includes("perempuan"));
+
+    const KOLOM_DIABAIKAN = /^(no|nomor|tahun|provinsi|wilayah|fasilitas|total|jumlah|catatan|keterangan)$/;
+
+    // Kolom angka lembaga (cadangan)
+    const lembagaColumns = [
+        cariHeader(h => h.includes("kemkes")),
+        cariHeader(h => h.includes("kemsos")),
+        cariHeader(h => h.includes("polri")),
+        cariHeader(h => h === "bnn")
+    ].filter(Boolean);
+
+    // Angka yang tersimpan sebagai teks ("12", "1.234", "0,5") juga dianggap angka,
+    // supaya kolom seperti Barbiturat tidak terlewat hanya karena formatnya teks.
+    function kolomBerisiAngka(h) {
+        return rows.some(r => {
+            const v = r[h];
+            if (typeof v === "number") return true;
+            return typeof v === "string" && /^\s*-?\d[\d.,]*\s*$/.test(v);
+        });
+    }
+
+    const nilaiColumn =
+        cariHeader(h => h === "total" || h === "jumlah" || h === "jumlah pasien") ||
+        cariHeader(h => h.includes("pasien") || h.includes("klien"));
+
+    // Kolom jenis narkoba (bila berbentuk kolom)
+    // Kolom yang seluruh selnya kosong / 0 / "-" (mis. Barbiturat = 0) tetap
+    // dihitung sebagai kategori, selama nama kolomnya terisi dan tidak ada teks lain.
+    function kolomHanyaAngkaAtauKosong(h) {
+        return rows.every(r => {
+            const v = r[h];
+            if (v === null || v === undefined) return true;
+            if (typeof v === "number") return true;
+            return /^\s*(-?\d[\d.,]*|-|–)?\s*$/.test(String(v));
+        });
+    }
+
+    const kolomJenis = jenisColumn ? [] : headers.filter(h => {
+        const nama = bersihkan(h).toLowerCase();
+        if (!nama || /^(unnamed|column|kolom)\b/.test(nama)) return false;
+        if (KOLOM_DIABAIKAN.test(nama)) return false;
+        return kolomBerisiAngka(h) || kolomHanyaAngkaAtauKosong(h);
+    });
+
+
+    // Diagnostik (buka Console browser: F12): kolom mana yang terbaca sebagai jenis narkoba
+    console.log("[rehab_usia] jenisColumn:", jenisColumn,
+                "| kolomJenis:", kolomJenis,
+                "| kolom terlewat:", headers.filter(h => !kolomJenis.includes(h)));
+
+    // ========================================
+    // MEMBERSIHKAN DATA
+    // ========================================
+
+    // 1. Buang baris total / subtotal dari Excel (isinya persis "JUMLAH" dst.)
+    (function () {
+
+        const labelTotal = /^(grand\s*)?(jumlah|total|sub\s*total|subtotal|nasional)$/i;
+
+        rows = rows.filter(row => !headers.some(h =>
+            typeof row[h] === "string" &&
+            labelTotal.test(bersihkan(row[h]))
+        ));
+
+    })();
+
+    // 2. Ubah ke bentuk seragam { tahun, fasilitas, jenis, nilai }
+    const data = [];
+
+    (function () {
+
+        if (!tahunColumn) return;
+
+        // Nama jenis dan fasilitas: beda huruf besar/kecil dianggap sama
+        const kanonikJenis = {};
+        const kanonikFasilitas = {};
+
+        // Nama kelompok usia dipakai apa adanya dari Excel (mis. "19-25 Tahun")
+        function seragamkanJenis(nilai) {
+            return bersihkan(nilai);
+        }
+
+        function namaKanonik(peta, nilai) {
+            const teks = bersihkan(nilai);
+            if (!teks) return "";
+            const kunci = teks.toLowerCase();
+            if (!(kunci in peta)) peta[kunci] = teks;
+            return peta[kunci];
+        }
+
+        rows.forEach(row => {
+
+            const tahun = teksTahun(row[tahunColumn]);
+
+            if (!tahun) return;
+
+            const fasilitas = fasilitasColumn
+                ? namaKanonik(kanonikFasilitas, row[fasilitasColumn])
+                : "";
+
+            // Jenis narkoba berbentuk kolom: tiap kolom = satu catatan
+            if (!jenisColumn && kolomJenis.length) {
+
+                kolomJenis.forEach(h => {
+                    data.push({
+                        tahun: tahun,
+                        fasilitas: fasilitas,
+                        jenis: namaKanonik(kanonikJenis, seragamkanJenis(h)),
+                        nilai: toNumber(row[h])
+                    });
+                });
+
+                return;
+            }
+
+            // Satu baris = satu jenis narkoba
+            const jenis = namaKanonik(kanonikJenis, seragamkanJenis(row[jenisColumn]));
+
+            if (!jenis) return;
+
+            let nilai;
+
+            const lakiPerempuan =
+                (lakiColumn ? toNumber(row[lakiColumn]) : 0) +
+                (perempuanColumn ? toNumber(row[perempuanColumn]) : 0);
+
+            if (nilaiColumn) {
+                nilai = toNumber(row[nilaiColumn]);
+
+                // Bila Jumlah kosong/0 tetapi Laki-Laki / Perempuan terisi
+                if (!nilai && lakiPerempuan) nilai = lakiPerempuan;
+            } else if (lakiColumn || perempuanColumn) {
+                nilai = lakiPerempuan;
+            } else if (lembagaColumns.length) {
+                nilai = lembagaColumns.reduce((s, h) => s + toNumber(row[h]), 0);
+            } else {
+                // Cadangan: kolom angka pertama selain Tahun
+                const cadangan = headers.find(h =>
+                    h !== tahunColumn && h !== jenisColumn && kolomBerisiAngka(h)
+                );
+                nilai = cadangan ? toNumber(row[cadangan]) : 0;
+            }
+
+            data.push({
+                tahun: tahun,
+                fasilitas: fasilitas,
+                jenis: jenis,
+                nilai: nilai
+            });
+
+        });
+
+    })();
+
+    if (!tahunColumn || data.length === 0) {
+        alert(
+            "Kolom Tahun atau kolom kelompok usia / jumlah tidak ditemukan.\n\n" +
+            "Dataset: {{ dataset.nama_file|escapejs }}\n\n" +
+            "Header terbaca:\n" + headers.join(" | ")
+        );
+    }
+
+
+    // ========================================
+    // MEMBUAT PILIHAN SLICER
+    // ========================================
+
+    // tahunList -> "tahun", jenisList -> "jenis", fasilitasList -> "fasilitas"
+    function awalan(containerId) {
+        return containerId.replace(/List$/, "");
+    }
+
+    // Urutkan kelompok usia menurut angka pertamanya:
+    // "<15" paling awal, "15-19", "20-24", ..., ">=50" / "50+" paling akhir.
+    function kunciUsia(teks) {
+        const t = String(teks).toLowerCase();
+        const m = t.match(/\d+/);
+        let n = m ? Number(m[0]) : 1e6;
+        if (/^\s*(<|di\s*bawah|kurang)/.test(t)) n -= 0.5;
+        if (/^\s*(>|≥|lebih|di\s*atas)|\+\s*$/.test(t)) n += 0.5;
+        return n;
+    }
+
+    // Urutan tabel: abjad menurut kode karakter (12-18, 19-25, ..., lalu < 12, > 45)
+    function bandingKode(a, b) {
+        return a < b ? -1 : a > b ? 1 : 0;
+    }
+
+    function bandingUsia(a, b) {
+        return (kunciUsia(a) - kunciUsia(b)) || a.localeCompare(b, "id", { numeric: true });
+    }
+
+    function uniqueValues(kunci) {
+
+        const nilai = [...new Set(data.map(d => d[kunci]).filter(v => v !== ""))];
+
+        return kunci === "jenis"
+            ? nilai.sort(bandingUsia)
+            : nilai.sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+
+    }
+
+    const tahunValues = uniqueValues("tahun");
+    const jenisValues = uniqueValues("jenis");
+    const fasilitasValues = uniqueValues("fasilitas");
+
+    const adaFasilitas = fasilitasValues.length > 0;
+
+    // Slicer dan kartu Fasilitas hanya muncul bila datanya punya kolom Fasilitas
+    if (!adaFasilitas) {
+        ["fasilitasBox", "kartuFasilitas"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = "none";
+        });
+    }
+
+
+    function createOptions(containerId, values) {
+
+        const container = document.getElementById(containerId);
+        const kunci = awalan(containerId);
+
+        container.innerHTML = "";
+
+        values.forEach(value => {
+
+            const label = document.createElement("div");
+            label.className = "filter-option";
+
+            const left = document.createElement("div");
+            left.className = "option-left";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = value;
+            checkbox.checked = true;
+
+            checkbox.addEventListener("change", updateDashboard);
+
+            const text = document.createElement("label");
+            text.textContent = value;
+
+            text.addEventListener("click", () => {
+                checkbox.checked = !checkbox.checked;
+                updateDashboard();
+            });
+
+            left.appendChild(checkbox);
+            left.appendChild(text);
+
+            const count = document.createElement("span");
+            count.className = "option-count";
+            count.textContent = data.filter(d => d[kunci] === value).length;
+
+            label.appendChild(left);
+            label.appendChild(count);
+
+            container.appendChild(label);
+
+        });
+
+        updateSelectedCount(containerId);
+    }
+
+
+    function getSelected(containerId) {
+
+        return [...document.querySelectorAll(
+            "#" + containerId + " input:checked"
+        )].map(input => input.value);
+
+    }
+
+
+    function updateSelectedCount(containerId) {
+
+        const selected = getSelected(containerId);
+
+        const prefix = awalan(containerId);
+
+        document.getElementById(prefix + "Selected").textContent =
+            selected.length + " dipilih";
+
+        document.getElementById(prefix + "Count").textContent =
+            selected.length;
+
+    }
+
+
+    function toggleSelectAll(containerId) {
+
+        const checkboxes = document.querySelectorAll(
+            "#" + containerId + " input[type='checkbox']"
+        );
+
+        const allChecked = [...checkboxes].every(
+            checkbox => checkbox.checked
+        );
+
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = !allChecked;
+        });
+
+        updateDashboard();
+    }
+
+
+    function searchOptions(containerId, keyword) {
+
+        document.querySelectorAll(
+            "#" + containerId + " .filter-option"
+        ).forEach(option => {
+
+            option.style.display =
+                option.textContent.toLowerCase().includes(keyword.toLowerCase())
+                    ? "flex" : "none";
+
+        });
+
+    }
+
+
+    // ========================================
+    // DROPDOWN
+    // ========================================
+
+    function toggleDropdown(id) {
+
+        const dropdown = document.getElementById(id);
+
+        const wasActive = dropdown.classList.contains("active");
+
+        document.querySelectorAll(".dropdown").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        if (!wasActive) {
+            dropdown.classList.add("active");
+        }
+
+    }
+
+    document.addEventListener("click", function (event) {
+
+        if (!event.target.closest(".filter-box")) {
+
+            document.querySelectorAll(".dropdown").forEach(item => {
+                item.classList.remove("active");
+            });
+
+        }
+
+    });
+
+    // ========================================
+    // MENU DROPDOWN DASHBOARD LAIN
+    // ========================================
+
+    function tutupNavMenu() {
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        if (!menu) return;
+        menu.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleNavMenu(event) {
+        event.stopPropagation();
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        const buka = !menu.classList.contains("open");
+        menu.classList.toggle("open", buka);
+        btn.setAttribute("aria-expanded", buka ? "true" : "false");
+    }
+
+    document.addEventListener("click", function(event) {
+        if (!event.target.closest("#navMenu")) tutupNavMenu();
+    });
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") tutupNavMenu();
+    });
+
+
+    // ========================================
+    // WARNA & PENGATURAN GRAFIK
+    // (gaya sama dengan grafik dashboard Jenis lain)
+    // ========================================
+
+    const FONT_GRAFIK = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+
+    Chart.defaults.font.family = FONT_GRAFIK;
+    Chart.defaults.color = "white";
+
+    const WARNA_BATANG = "#4a90ff";
+    const WARNA_BATANG_TEPI = "#8ab8ff";
+    const WARNA_GARIS_BANTU = "rgba(255,255,255,0.22)";
+    const TICK_GRAFIK = { color: "#ffffff", font: { size: 10, weight: "bold" } };
+
+    // Legenda di tengah atas
+    function legendaGrafik(boxWidth) {
+        return {
+            position: "top",
+            align: "center",
+            labels: {
+                color: "#ffffff",
+                boxWidth: boxWidth || 40,
+                boxHeight: 12,
+                padding: 14,
+                font: { size: 12 }
+            }
+        };
+    }
+
+
+    // Menulis angka (format "rb") di atas batang. Pada batang bertumpuk yang
+    // ditulis adalah total seluruh segmen, diletakkan di puncak tumpukan.
+    const labelAtasBatang = {
+
+        id: "labelAtasBatang",
+
+        afterDatasetsDraw(chart) {
+
+            const ctx = chart.ctx;
+            const jumlahBatang = chart.data.labels.length;
+
+            ctx.save();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 10px ";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+
+            for (let i = 0; i < jumlahBatang; i++) {
+
+                let total = 0;
+                let atas = null;
+                let x = null;
+
+                chart.data.datasets.forEach((dataset, d) => {
+
+                    const meta = chart.getDatasetMeta(d);
+
+                    if (meta.hidden || !meta.data[i]) return;
+
+                    total += Number(dataset.data[i]) || 0;
+
+                    const el = meta.data[i];
+
+                    if (x === null) x = el.x;
+                    if (atas === null || el.y < atas) atas = el.y;
+
+                });
+
+                if (atas === null || total <= 0) continue;
+
+                ctx.fillText(formatRibu(total), x, atas - 4);
+
+            }
+
+            ctx.restore();
+
+        }
+
+    };
+
+
+    // ========================================
+    // DASHBOARD
+    // ========================================
+
+    let topJenisChart = null;
+
+    // Hasil rekap tabel terakhir untuk download Excel
+    let rekapTerakhir = null;
+
+    // Fasilitas yang sedang dibuka di tabel. Bawaannya semua tertutup;
+    // pilihan pengguna tetap diingat saat slicer diubah.
+    const grupTerbuka = new Set();
+
+    // Data terakhir yang lolos slicer (untuk sheet data di Excel)
+    let lastFiltered = data.slice();
+
+    function updateDashboard() {
+
+        updateSelectedCount("tahunList");
+        updateSelectedCount("jenisList");
+
+        if (adaFasilitas) updateSelectedCount("fasilitasList");
+
+        const selectedYears = getSelected("tahunList");
+        const selectedJenis = getSelected("jenisList");
+        const selectedFasilitas = adaFasilitas ? getSelected("fasilitasList") : [];
+
+        const filtered = data.filter(d =>
+            selectedYears.includes(d.tahun) &&
+            selectedJenis.includes(d.jenis) &&
+            (!adaFasilitas || selectedFasilitas.includes(d.fasilitas))
+        );
+
+        lastFiltered = filtered;
+
+        // KARTU STATISTIK
+        const perJenis = {};
+        const perFasilitas = {};
+        let totalPasien = 0;
+
+        filtered.forEach(d => {
+            totalPasien += d.nilai;
+            perJenis[d.jenis] = (perJenis[d.jenis] || 0) + d.nilai;
+            if (d.fasilitas) {
+                perFasilitas[d.fasilitas] = (perFasilitas[d.fasilitas] || 0) + d.nilai;
+            }
+        });
+
+        const urut = Object.entries(perJenis)
+            .sort((a, b) => b[1] - a[1]);
+
+        document.getElementById("totalPasien").textContent =
+            formatNumber(totalPasien);
+
+        // Semua fasilitas yang lolos slicer dihitung, termasuk yang jumlahnya 0
+        document.getElementById("totalFasilitas").textContent =
+            formatNumber(Object.keys(perFasilitas).length);
+
+        // Semua kategori yang lolos slicer dihitung, termasuk yang jumlahnya 0
+        document.getElementById("totalJenis").textContent =
+            formatNumber(urut.length);
+
+        buatGrafikJenis(urut);
+        buatTabelRekap(filtered);
+
+    }
+
+
+    // Bungkus nama panjang menjadi beberapa baris (maks 3), supaya label sumbu X
+    // bisa ditulis lurus dan tidak memakan tinggi grafik.
+    function bungkusLabel(teks, maksKarakter) {
+
+        const kata = String(teks)
+            .replace(/\//g, "/ ")
+            .split(/\s+/)
+            .filter(Boolean);
+
+        const baris = [];
+        let sekarang = "";
+
+        kata.forEach(k => {
+
+            const coba = sekarang ? sekarang + " " + k : k;
+
+            if (!sekarang || coba.length <= maksKarakter) {
+                sekarang = coba;
+            } else {
+                baris.push(sekarang);
+                sekarang = k;
+            }
+
+        });
+
+        if (sekarang) baris.push(sekarang);
+
+        const hasil = baris
+            .map(b => b.replace(/\/ /g, "/"))
+            .slice(0, 3);
+
+        if (baris.length > 3) hasil[2] = hasil[2] + "…";
+
+        return hasil;
+
+    }
+
+
+    // ========================================
+    // PASIEN PER KELOMPOK USIA
+    // ========================================
+
+    function buatGrafikJenis(urut) {
+
+        const sorted = urut.slice();
+
+        const canvas = document.getElementById("topJenisChart");
+        const empty = document.getElementById("topJenisEmpty");
+
+        const hasData = sorted.some(item => item[1] > 0);
+
+        canvas.style.display = hasData ? "block" : "none";
+        empty.style.display = hasData ? "none" : "block";
+
+        if (topJenisChart) {
+            topJenisChart.destroy();
+            topJenisChart = null;
+        }
+
+        if (!hasData) return;
+
+        topJenisChart = new Chart(canvas, {
+
+            type: "bar",
+
+            data: {
+                labels: sorted.map(item => item[0]),
+                datasets: [
+                    {
+                        label: "JUMLAH",
+                        data: sorted.map(item => item[1]),
+                        backgroundColor: WARNA_BATANG,
+                        borderColor: WARNA_BATANG_TEPI,
+                        borderWidth: 1,
+                        barPercentage: 0.72,
+                        categoryPercentage: 1
+                    }
+                ]
+            },
+
+            plugins: [labelAtasBatang],
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                layout: { padding: { top: 4, right: 8 } },
+
+                plugins: {
+                    legend: legendaGrafik(40),
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => "Jumlah: " + formatNumber(ctx.raw)
+                        }
+                    }
+                },
+
+                scales: {
+
+                    // nama jenis ditulis lurus; yang panjang dibungkus 2-3 baris
+                    x: {
+                        ticks: Object.assign({}, TICK_GRAFIK, {
+                            maxRotation: 0,
+                            minRotation: 0,
+                            autoSkip: false,
+                            callback: function (value) {
+
+                                // lebar jatah tiap batang menentukan panjang baris
+                                const jatah = this.chart.width / sorted.length;
+                                const maks = Math.max(8, Math.floor(jatah / 6.5));
+
+                                return bungkusLabel(this.getLabelForValue(value), maks);
+
+                            }
+                        }),
+                        grid: { display: false }
+                    },
+
+                    y: {
+                        beginAtZero: true,
+                        grace: "10%",
+                        ticks: Object.assign({}, TICK_GRAFIK, {
+                            // skala sumbu Y tetap per 1 rb
+                            stepSize: 1000,
+                            autoSkip: false,
+                            callback: value => formatRibu(value)
+                        }),
+                        grid: { color: WARNA_GARIS_BANTU }
+                    }
+                }
+            }
+
+        });
+
+    }
+
+
+    // ========================================
+    // RESET FILTER
+    // ========================================
+
+    function resetFilter() {
+
+        document.querySelectorAll(".dropdown input[type='checkbox']").forEach(input => {
+            input.checked = true;
+        });
+
+        document.querySelectorAll(".search-box").forEach(input => {
+            input.value = "";
+        });
+
+        document.querySelectorAll(".filter-option").forEach(option => {
+            option.style.display = "flex";
+        });
+
+        updateDashboard();
+
+    }
+
+
+    // ========================================
+    // TABEL REKAP: FASILITAS > KATEGORI, KOLOM PER TAHUN
+    // ========================================
+
+    function buatTabelRekap(filtered) {
+
+        const thead = document.getElementById("rekapHead");
+        const tbody = document.getElementById("rekapBody");
+        const tfoot = document.getElementById("rekapFoot");
+        const empty = document.getElementById("tableEmpty");
+
+        thead.innerHTML = "";
+        tbody.innerHTML = "";
+        tfoot.innerHTML = "";
+
+        rekapTerakhir = null;
+
+        const years = [...new Set(filtered.map(d => d.tahun))]
+            .sort((a, b) => Number(a) - Number(b));
+
+        // Tanpa kolom Fasilitas, semua data dianggap satu kelompok kosong
+        const fasList = [...new Set(filtered.map(d => d.fasilitas))]
+            .sort((a, b) => a.localeCompare(b, "id"));
+
+        document.getElementById("tableRecordCount").textContent = adaFasilitas
+            ? fasList.length + " Fasilitas"
+            : [...new Set(filtered.map(d => d.jenis))].length + " Kelompok Usia";
+
+        if (years.length === 0 || fasList.length === 0) {
+            empty.style.display = "block";
+            return;
+        }
+
+        empty.style.display = "none";
+
+        // ----- Mengelompokkan data: grouped[fasilitas][kategori][tahun] -----
+
+        const grouped = {};
+
+        filtered.forEach(d => {
+
+            if (!grouped[d.fasilitas]) grouped[d.fasilitas] = {};
+            if (!grouped[d.fasilitas][d.jenis]) grouped[d.fasilitas][d.jenis] = {};
+
+            grouped[d.fasilitas][d.jenis][d.tahun] =
+                (grouped[d.fasilitas][d.jenis][d.tahun] || 0) + d.nilai;
+
+        });
+
+        // ----- Header -----
+
+        const headerRow = document.createElement("tr");
+
+        function tambahHeader(teks) {
+            const th = document.createElement("th");
+            th.textContent = teks;
+            headerRow.appendChild(th);
+        }
+
+        if (adaFasilitas) tambahHeader("Fasilitas");
+        tambahHeader("Kategori");
+        years.forEach(year => tambahHeader(year));
+
+        thead.appendChild(headerRow);
+
+        // ----- Fungsi bantu baris -----
+
+        const totals = {};
+        years.forEach(year => { totals[year] = 0; });
+
+        function tambahSel(tr, teks) {
+            const td = document.createElement("td");
+            td.textContent = teks;
+            tr.appendChild(td);
+            return td;
+        }
+
+        // ----- Baris tabel -----
+
+        fasList.forEach((fas, indeks) => {
+
+            const jenisList = Object.keys(grouped[fas]).sort(bandingKode);
+
+            // Subtotal fasilitas per tahun
+            const subtotal = {};
+
+            years.forEach(year => {
+                subtotal[year] = jenisList.reduce((s, jenis) =>
+                    s + (grouped[fas][jenis][year] || 0), 0);
+                totals[year] += subtotal[year];
+            });
+
+            // Baris kelompok (Fasilitas) dengan tombol buka/tutup
+            if (adaFasilitas) {
+
+                const trGrup = document.createElement("tr");
+                trGrup.className = "grup-row";
+
+                const tdNama = document.createElement("td");
+
+                const tombol = document.createElement("button");
+                tombol.type = "button";
+                tombol.className = "toggle-grup";
+                tombol.title = "Buka / tutup rincian kategori";
+
+                // Bawaan: tertutup (+). Terbuka (−) bila pengguna pernah membukanya.
+                const terbukaAwal = grupTerbuka.has(fas);
+                tombol.textContent = terbukaAwal ? "−" : "+";
+                tombol.setAttribute("aria-expanded", terbukaAwal ? "true" : "false");
+
+                tombol.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const buka = tombol.getAttribute("aria-expanded") !== "true";
+                    tombol.setAttribute("aria-expanded", buka ? "true" : "false");
+                    tombol.textContent = buka ? "−" : "+";
+                    if (buka) grupTerbuka.add(fas); else grupTerbuka.delete(fas);
+                    tbody.querySelectorAll('tr[data-grup="' + indeks + '"]').forEach(tr => {
+                        tr.style.display = buka ? "" : "none";
+                    });
+                });
+
+                tdNama.appendChild(tombol);
+                tdNama.appendChild(document.createTextNode(fas));
+                trGrup.appendChild(tdNama);
+
+                // Klik di mana saja pada baris fasilitas juga membuka / menutupnya
+                trGrup.style.cursor = "pointer";
+                trGrup.addEventListener("click", () => tombol.click());
+
+                tambahSel(trGrup, "");
+
+                years.forEach(year => tambahSel(trGrup, formatNumber(subtotal[year])));
+
+                tbody.appendChild(trGrup);
+            }
+
+            // Baris Kategori
+            jenisList.forEach(jenis => {
+
+                const tr = document.createElement("tr");
+                tr.setAttribute("data-grup", indeks);
+
+                // Rincian kategori tersembunyi sampai fasilitasnya dibuka
+                if (adaFasilitas && !grupTerbuka.has(fas)) tr.style.display = "none";
+
+                if (adaFasilitas) tambahSel(tr, "");
+
+                tambahSel(tr, jenis);
+
+                years.forEach(year => {
+                    tambahSel(tr, formatNumber(grouped[fas][jenis][year] || 0));
+                });
+
+                tbody.appendChild(tr);
+
+            });
+
+        });
+
+        // ----- Baris total -----
+
+        const trTotal = document.createElement("tr");
+
+        const totalLabel = tambahSel(trTotal, "Total keseluruhan");
+        if (adaFasilitas) totalLabel.colSpan = 2;
+
+        years.forEach(year => tambahSel(trTotal, formatNumber(totals[year])));
+
+        tfoot.appendChild(trTotal);
+
+        rekapTerakhir = { years, fasList, grouped, totals };
+
+    }
+
+
+    // ========================================
+    // DOWNLOAD EXCEL (DATA SESUAI FILTER)
+    // ========================================
+
+    function downloadExcel() {
+
+        if (window.CAN_DOWNLOAD === false) {
+            alert("Akun Anda tidak memiliki izin untuk mengunduh data.");
+            return;
+        }
+
+        if (typeof XLSX === "undefined") {
+            alert(
+                "Library Excel gagal dimuat. " +
+                "Periksa koneksi internet lalu muat ulang halaman."
+            );
+            return;
+        }
+
+        if (!rekapTerakhir) {
+            alert("Tidak ada data untuk diunduh dengan filter saat ini.");
+            return;
+        }
+
+        const { years, fasList, grouped, totals } = rekapTerakhir;
+
+        // ----- Sheet 1: pasien per fasilitas per kategori per tahun -----
+
+        const aoa = [
+            (adaFasilitas ? ["Fasilitas"] : []).concat(["Kelompok Usia"], years)
+        ];
+
+        fasList.forEach(fas => {
+
+            Object.keys(grouped[fas])
+                .sort(bandingKode)
+                .forEach(jenis => {
+                    aoa.push(
+                        (adaFasilitas ? [fas] : []).concat(
+                            [jenis],
+                            years.map(year => grouped[fas][jenis][year] || 0)
+                        )
+                    );
+                });
+
+        });
+
+        aoa.push(
+            (adaFasilitas ? ["Total keseluruhan", ""] : ["Total keseluruhan"]).concat(
+                years.map(year => totals[year])
+            )
+        );
+
+        const ws1 = XLSX.utils.aoa_to_sheet(aoa);
+
+        ws1["!cols"] = (adaFasilitas ? [{ wch: 40 }] : []).concat(
+            [{ wch: 30 }],
+            years.map(() => ({ wch: 12 }))
+        );
+
+        // ----- Sheet 2: data yang lolos filter -----
+
+        const aoa2 = [adaFasilitas
+            ? ["Tahun", "Fasilitas", "Kelompok Usia", "Jumlah Pasien"]
+            : ["Tahun", "Kelompok Usia", "Jumlah Pasien"]
+        ].concat(
+            lastFiltered.map(d => adaFasilitas
+                ? [d.tahun, d.fasilitas, d.jenis, d.nilai]
+                : [d.tahun, d.jenis, d.nilai]
+            )
+        );
+
+        const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+
+        ws2["!cols"] = adaFasilitas
+            ? [{ wch: 10 }, { wch: 40 }, { wch: 30 }, { wch: 16 }]
+            : [{ wch: 10 }, { wch: 30 }, { wch: 16 }];
+
+        const wb = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(wb, ws1, "Rekap per Fasilitas");
+        XLSX.utils.book_append_sheet(wb, ws2, "Data Terfilter");
+
+        const rentang = years.length > 1
+            ? years[0] + "-" + years[years.length - 1]
+            : years[0];
+
+        XLSX.writeFile(wb, "Rekap_Rehabilitasi_Kelompok_Usia_" + rentang + ".xlsx");
+
+    }
+
+
+    // ========================================
+    // JALANKAN DASHBOARD
+    // ========================================
+
+    createOptions("tahunList", tahunValues);
+    createOptions("jenisList", jenisValues);
+
+    if (adaFasilitas) createOptions("fasilitasList", fasilitasValues);
+
+    updateDashboard();
+
+</script>
+
+</body>
+</html>

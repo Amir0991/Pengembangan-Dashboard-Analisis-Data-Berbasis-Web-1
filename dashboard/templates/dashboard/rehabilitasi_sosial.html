@@ -1,0 +1,906 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Bidang Rehabilitasi - Kemensos: Rehabilitasi Sosial</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- SheetJS: untuk download Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- CSS Dashboard Rehabilitasi Sosial -->
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/rehabilitasi_sosial.css' %}">
+
+    {% include 'dashboard/_head_theme.html' %}
+
+</head>
+
+<body class="app-body role-{{ role }}">
+{% include 'dashboard/_sidebar.html' %}
+
+<div class="dashboard">
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <h1>REHABILITASI SOSIAL</h1>
+
+        <h2>Kementerian Sosial Republik Indonesia</h2>
+
+        <img
+            src="{% static 'dashboard/images/logo-bnn.png' %}"
+            class="logo"
+            alt="Logo BNN"
+        >
+
+    </header>
+
+
+    <!-- NAVIGASI -->
+
+    <div class="navigation">
+
+        <div class="page-label">
+            BIDANG REHABILITASI — Rehabilitasi Sosial
+        </div>
+
+        <div class="nav-buttons">
+
+            <button class="btn-home" onclick="location.href='/'">
+                Halaman Utama
+            </button>
+
+            <button class="btn-reset" onclick="resetFilter()">
+                Reset Filter
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- SLICER (Tahun) -->
+
+    <div class="filter-container" id="filterContainer"></div>
+
+
+    <!-- STATISTIK -->
+
+    <section class="statistics">
+
+        <div class="stat-card">
+            <p>JUMLAH PASIEN</p>
+            <h2 id="totalPasien">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>JUMLAH LEMBAGA</p>
+            <h2 id="totalLembaga">0</h2>
+        </div>
+
+    </section>
+
+
+    <!-- GRAFIK -->
+
+    <section class="additional-charts">
+
+        <!-- RAWAT INAP DAN RAWAT JALAN PER TAHUN -->
+        <div class="additional-chart-card">
+
+            <h3>Total Rawat Inap dan Rawat Jalan Berdasarkan Tahun</h3>
+
+            <div class="additional-chart-wrapper">
+                <canvas id="tahunChart"></canvas>
+            </div>
+
+            <div id="tahunEmpty" class="chart-empty">
+                Data belum tersedia.
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- TABEL REKAP -->
+
+    <section class="table-section">
+
+        <h3 class="table-title">
+            Tabel Rekap Rehabilitasi Sosial Berdasarkan Tahun
+        </h3>
+
+        <div class="table-filter-info">
+            <span>Tahun / Total Rawat Inap / Total Rawat Jalan / Total</span>
+            <span id="tableRecordCount">0 Tahun</span>
+            <button type="button" class="btn-excel" onclick="downloadExcel()">
+                ⬇ Download Excel
+            </button>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="rekap-table" id="rekapTable">
+
+                <thead id="rekapHead"></thead>
+
+                <tbody id="rekapBody"></tbody>
+
+                <tfoot id="rekapFoot"></tfoot>
+
+            </table>
+
+        </div>
+
+        <div id="tableEmpty" class="table-empty" style="display:none">
+            Tidak ada data untuk filter yang dipilih.
+        </div>
+
+    </section>
+
+</div> <!-- akhir .dashboard -->
+
+
+<!-- DATA DARI DJANGO -->
+
+{{ dataset.rows|json_script:"dataset-rows" }}
+{{ dataset.headers|json_script:"dataset-headers" }}
+
+
+<script>
+
+    // ========================================
+    // MEMBACA DATA EXCEL DARI DJANGO
+    // Kolom sheet: Tahun, Jumlah Lembaga, Total Rawat Inap, Total Rawat Jalan, Total
+    // ========================================
+
+    const semuaBaris = JSON.parse(
+        document.getElementById("dataset-rows").textContent
+    );
+
+    const headers = JSON.parse(
+        document.getElementById("dataset-headers").textContent
+    );
+
+    function norm(text) {
+        return String(text).trim().toLowerCase();
+    }
+
+    // Cari kolom: nama persis dulu, lalu yang memuat kata kunci
+    function cariKolom(exact, partial) {
+
+        for (const name of exact) {
+            const hit = headers.find(h => norm(h) === name);
+            if (hit) return hit;
+        }
+
+        return headers.find(h =>
+            partial.some(k => norm(h).includes(k))
+        );
+    }
+
+    const tahunColumn = cariKolom(["tahun"], ["tahun"]);
+    // Kolom angka "Jumlah Lembaga" (dijumlahkan di kartu)
+    const lembagaColumn = cariKolom(["jumlah lembaga", "lembaga"], ["lembaga"]);
+    const inapColumn = cariKolom(["total rawat inap", "rawat inap"], ["inap"]);
+    const jalanColumn = cariKolom(["total rawat jalan", "rawat jalan"], ["jalan"]);
+
+    // Kolom "Total" (jumlah pasien): nama persis dulu, lalu yang memuat total/jumlah
+    // tetapi bukan kolom rawat inap / rawat jalan / jumlah lembaga
+    const totalColumn =
+        cariKolom(["total", "jumlah", "total pasien", "jumlah pasien"], []) ||
+        headers.find(h =>
+            /(total|jumlah)/.test(norm(h)) && !/(inap|jalan|lembaga)/.test(norm(h))
+        );
+
+    if (!tahunColumn || !lembagaColumn || !inapColumn || !jalanColumn || !totalColumn) {
+        alert(
+            "Kolom Tahun, Jumlah Lembaga, Total Rawat Inap, Total Rawat Jalan, atau Total tidak ditemukan.\n\n" +
+            "Dataset: {{ dataset.nama_file|escapejs }}\n\n" +
+            "Header terbaca:\n" + headers.join(" | ")
+        );
+    }
+
+
+    // ========================================
+    // FUNGSI BANTU
+    // ========================================
+
+    function toNumber(value) {
+
+        if (typeof value === "number") {
+            return Number.isFinite(value) ? value : 0;
+        }
+
+        if (value === null || value === undefined || value === "") {
+            return 0;
+        }
+
+        let text = String(value).trim();
+
+        // Titik sebagai pemisah ribuan saja: 10.500 -> 10500
+        if (/^-?\d{1,3}(\.\d{3})+$/.test(text)) {
+            text = text.replace(/\./g, "");
+        }
+
+        // Format angka Indonesia: 1.234,56
+        if (text.includes(",") && text.includes(".")) {
+            text = text.replace(/\./g, "").replace(",", ".");
+        } else if (text.includes(",")) {
+            text = text.replace(",", ".");
+        }
+
+        text = text.replace(/[^\d.-]/g, "");
+
+        const result = Number(text);
+
+        return Number.isFinite(result) ? result : 0;
+    }
+
+    function formatNumber(value) {
+        return Number(value).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+    }
+
+    // 1.500 -> "1,5k"
+    function singkat(value) {
+
+        const abs = Math.abs(value);
+        const f = n => n.toLocaleString("id-ID", { maximumFractionDigits: 1 });
+
+        if (abs >= 1e6) return f(value / 1e6) + "m";
+        if (abs >= 1e3) return f(value / 1e3) + "k";
+
+        return f(value);
+    }
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    const urutAlami = (a, b) =>
+        String(a).localeCompare(String(b), "id", { numeric: true });
+
+    function teks(row, column) {
+
+        const v = row[column];
+
+        return (v === null || v === undefined) ? "" : String(v).trim();
+
+    }
+
+    // Baris tanpa tahun dan baris "Total" dari Excel dibuang
+    const rows = semuaBaris.filter(row => {
+
+        const tahun = teks(row, tahunColumn);
+
+        if (!tahun) return false;
+
+        return !/^(grand\s*)?(jumlah|total)\b/i.test(tahun);
+
+    });
+
+    // Nilai sel: null bila kosong (ditampilkan "-"), angka bila terisi (0 tetap 0)
+    function nilaiSel(row, column) {
+
+        const v = row[column];
+
+        if (v === null || v === undefined) return null;
+
+        const t = String(v).trim();
+
+        if (t === "" || t === "-") return null;
+
+        return toNumber(v);
+
+    }
+
+
+    // ========================================
+    // SLICER: TAHUN
+    // ========================================
+
+    const slicers = [
+        { prefix: "tahun", label: "Tahun", column: tahunColumn }
+    ];
+
+    function uniqueValues(column) {
+        return [...new Set(rows.map(row => teks(row, column)))].sort(urutAlami);
+    }
+
+    function buatSlicer(s) {
+
+        const box = document.createElement("div");
+        box.className = "filter-box";
+
+        box.innerHTML =
+            '<button type="button" class="filter-button" ' +
+                'onclick="toggleDropdown(\'' + s.prefix + 'Dropdown\')">' +
+                '<span>' + s.label + '</span><span>▼</span>' +
+            '</button>' +
+            '<div class="dropdown" id="' + s.prefix + 'Dropdown">' +
+                '<div class="dropdown-header">' +
+                    '<span>' + s.label + ' (Filter)</span>' +
+                    '<span id="' + s.prefix + 'Count">0</span>' +
+                '</div>' +
+                '<input type="text" class="search-box" ' +
+                    'placeholder="⌕ Ketik untuk menelusuri" ' +
+                    'oninput="searchOptions(\'' + s.prefix + 'List\', this.value)">' +
+                '<div class="dropdown-list" id="' + s.prefix + 'List"></div>' +
+                '<div class="dropdown-footer">' +
+                    '<span id="' + s.prefix + 'Selected">0 dipilih</span>' +
+                    '<button type="button" ' +
+                        'onclick="toggleSelectAll(\'' + s.prefix + 'List\')">' +
+                        'Pilih semua</button>' +
+                '</div>' +
+            '</div>';
+
+        document.getElementById("filterContainer").appendChild(box);
+    }
+
+    function createOptions(s) {
+
+        const container = document.getElementById(s.prefix + "List");
+
+        container.innerHTML = "";
+
+        uniqueValues(s.column).forEach(value => {
+
+            const option = document.createElement("div");
+            option.className = "filter-option";
+
+            const left = document.createElement("div");
+            left.className = "option-left";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = value;
+            checkbox.checked = true;
+
+            checkbox.addEventListener("change", updateDashboard);
+
+            const label = document.createElement("label");
+            label.textContent = value;
+
+            label.addEventListener("click", () => {
+                checkbox.checked = !checkbox.checked;
+                updateDashboard();
+            });
+
+            left.appendChild(checkbox);
+            left.appendChild(label);
+
+            const count = document.createElement("span");
+            count.className = "option-count";
+            count.textContent = rows.filter(row =>
+                teks(row, s.column) === value
+            ).length;
+
+            option.appendChild(left);
+            option.appendChild(count);
+
+            container.appendChild(option);
+
+        });
+    }
+
+    function getSelected(containerId) {
+
+        return [...document.querySelectorAll(
+            "#" + containerId + " input:checked"
+        )].map(input => input.value);
+
+    }
+
+    function updateSelectedCount(s) {
+
+        const selected = getSelected(s.prefix + "List");
+
+        document.getElementById(s.prefix + "Selected").textContent =
+            selected.length + " dipilih";
+
+        document.getElementById(s.prefix + "Count").textContent =
+            selected.length;
+
+    }
+
+    function toggleSelectAll(containerId) {
+
+        const checkboxes = document.querySelectorAll(
+            "#" + containerId + " input[type='checkbox']"
+        );
+
+        const allChecked = [...checkboxes].every(c => c.checked);
+
+        checkboxes.forEach(c => {
+            c.checked = !allChecked;
+        });
+
+        updateDashboard();
+    }
+
+    function searchOptions(containerId, keyword) {
+
+        document.querySelectorAll(
+            "#" + containerId + " .filter-option"
+        ).forEach(option => {
+
+            const text = option.textContent.toLowerCase();
+
+            option.style.display =
+                text.includes(keyword.toLowerCase()) ? "flex" : "none";
+
+        });
+
+    }
+
+    function toggleDropdown(id) {
+
+        const dropdown = document.getElementById(id);
+
+        const wasActive = dropdown.classList.contains("active");
+
+        document.querySelectorAll(".dropdown").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        if (!wasActive) {
+            dropdown.classList.add("active");
+        }
+
+    }
+
+    document.addEventListener("click", function(event) {
+
+        if (!event.target.closest(".filter-box")) {
+
+            document.querySelectorAll(".dropdown").forEach(item => {
+                item.classList.remove("active");
+            });
+
+        }
+
+    });
+
+    function resetFilter() {
+
+        document.querySelectorAll(".dropdown input[type='checkbox']").forEach(input => {
+            input.checked = true;
+        });
+
+        document.querySelectorAll(".search-box").forEach(input => {
+            input.value = "";
+        });
+
+        document.querySelectorAll(".filter-option").forEach(option => {
+            option.style.display = "flex";
+        });
+
+        updateDashboard();
+
+    }
+
+
+    // ========================================
+    // PERBARUI DASHBOARD
+    // ========================================
+
+    let lastFilteredRows = rows.slice();
+    let tahunChart = null;
+    let rekapTerakhir = null;
+
+    function updateDashboard() {
+
+        const terpilih = {};
+
+        slicers.forEach(s => {
+            updateSelectedCount(s);
+            terpilih[s.prefix] = new Set(getSelected(s.prefix + "List"));
+        });
+
+        const filteredRows = rows.filter(row =>
+            slicers.every(s => terpilih[s.prefix].has(teks(row, s.column)))
+        );
+
+        lastFilteredRows = filteredRows;
+
+        // KARTU: jumlah pasien = total kolom "Total"
+        document.getElementById("totalPasien").textContent =
+            formatNumber(filteredRows.reduce(
+                (sum, row) => sum + (nilaiSel(row, totalColumn) || 0), 0
+            ));
+
+        // KARTU: jumlah lembaga = total kolom "Jumlah Lembaga"
+        document.getElementById("totalLembaga").textContent =
+            formatNumber(filteredRows.reduce(
+                (sum, row) => sum + (nilaiSel(row, lembagaColumn) || 0), 0
+            ));
+
+        buatGrafikTahun(filteredRows);
+        buatTabelRekap(filteredRows);
+
+    }
+
+
+    // ========================================
+    // GRAFIK
+    // ========================================
+
+    const TEKS = "white";
+    const FONT_GRAFIK = 'Arial, sans-serif';
+
+    const SERI = [
+        { key: "inap",  label: "Total Rawat Inap",  warna: "#4385e8", tepi: "#8bbaff" },
+        { key: "jalan", label: "Total Rawat Jalan", warna: "#f59e45", tepi: "#ffc58b" },
+        { key: "total", label: "Total",             warna: "#a982e8", tepi: "#cdb4f5" }
+    ];
+
+    // Menulis nilai di atas batang (seperti visual Power BI)
+    const labelNilai = {
+
+        id: "labelNilai",
+
+        afterDatasetsDraw(chart) {
+
+            const ctx = chart.ctx;
+
+            ctx.save();
+            ctx.font = "bold 10.5px " + FONT_GRAFIK;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            ctx.fillStyle = "white";
+
+            chart.data.datasets.forEach((dataset, i) => {
+
+                const meta = chart.getDatasetMeta(i);
+
+                if (meta.hidden) return;
+
+                meta.data.forEach((elemen, index) => {
+
+                    const nilai = dataset.data[index];
+
+                    if (nilai === null || nilai === undefined) return;
+
+                    ctx.fillText(singkat(nilai), elemen.x, elemen.y - 6);
+
+                });
+
+            });
+
+            ctx.restore();
+
+        }
+
+    };
+
+    function tampilkanKosong(canvasId, emptyId, kosong) {
+
+        document.getElementById(canvasId).style.display = kosong ? "none" : "block";
+        document.getElementById(emptyId).style.display = kosong ? "block" : "none";
+
+    }
+
+    // Rekap per tahun: { inap, jalan, total } -> { nilai, ada }
+    function hitungRekap(filteredRows) {
+
+        const perTahun = {};
+
+        filteredRows.forEach(row => {
+
+            const tahun = teks(row, tahunColumn);
+
+            if (!tahun) return;
+
+            if (!perTahun[tahun]) {
+                perTahun[tahun] = {
+                    inap:  { nilai: 0, ada: false },
+                    jalan: { nilai: 0, ada: false },
+                    total: { nilai: 0, ada: false }
+                };
+            }
+
+            [
+                ["inap", inapColumn],
+                ["jalan", jalanColumn],
+                ["total", totalColumn]
+            ].forEach(([key, kolom]) => {
+
+                const v = nilaiSel(row, kolom);
+
+                if (v === null) return;
+
+                perTahun[tahun][key].nilai += v;
+                perTahun[tahun][key].ada = true;
+
+            });
+
+        });
+
+        // Tahun tanpa data (kosong / "-" / semuanya 0) tidak ditampilkan di grafik,
+        // tabel, maupun Excel; muncul otomatis begitu datanya masuk.
+        const years = Object.keys(perTahun)
+            .filter(y => ["inap", "jalan", "total"].some(key =>
+                perTahun[y][key].ada && perTahun[y][key].nilai !== 0
+            ))
+            .sort(urutAlami);
+
+        const totals = {};
+
+        SERI.forEach(k => {
+            totals[k.key] = years.reduce(
+                (sum, y) => sum + perTahun[y][k.key].nilai, 0
+            );
+        });
+
+        return { years, perTahun, totals, rows: filteredRows };
+
+    }
+
+    // Batang berkelompok per tahun: Rawat Inap, Rawat Jalan, Total
+    function buatGrafikTahun(filteredRows) {
+
+        const rekap = hitungRekap(filteredRows);
+
+        // Tahun yang belum ada datanya tidak ditampilkan; muncul otomatis saat datanya masuk
+        const years = rekap.years.filter(y =>
+            SERI.some(k => rekap.perTahun[y][k.key].ada)
+        );
+
+        if (tahunChart) {
+            tahunChart.destroy();
+            tahunChart = null;
+        }
+
+        tampilkanKosong("tahunChart", "tahunEmpty", years.length === 0);
+
+        if (years.length === 0) return;
+
+        tahunChart = new Chart(document.getElementById("tahunChart"), {
+
+            type: "bar",
+
+            data: {
+                labels: years,
+                datasets: SERI.map(k => ({
+                    label: k.label,
+                    data: years.map(y => {
+                        const d = rekap.perTahun[y][k.key];
+                        return d.ada ? d.nilai : null;
+                    }),
+                    backgroundColor: k.warna,
+                    borderColor: k.tepi,
+                    borderWidth: 1,
+                    barPercentage: 0.9,
+                    categoryPercentage: 0.8,
+                    maxBarThickness: 46
+                }))
+            },
+
+            plugins: [labelNilai],
+
+            options: {
+
+                responsive: true,
+                maintainAspectRatio: false,
+
+                layout: { padding: { top: 20, right: 8 } },
+
+                interaction: { mode: "index", intersect: false },
+
+                plugins: {
+                    legend: {
+                        display: true,
+                        align: "center",
+                        labels: { color: TEKS, font: { size: 10 } }
+                    },
+                    tooltip: {
+                        filter: item => item.raw !== null,
+                        callbacks: {
+                            label: ctx =>
+                                ctx.dataset.label + ": " + formatNumber(ctx.parsed.y)
+                        }
+                    }
+                },
+
+                scales: {
+
+                    x: {
+                        ticks: { color: TEKS, font: { size: 10 } },
+                        grid: { display: false }
+                    },
+
+                    y: {
+                        beginAtZero: true,
+                        grace: "12%",
+                        ticks: {
+                            color: TEKS,
+                            font: { size: 10 },
+                            callback: value => singkat(value)
+                        },
+                        grid: { color: "rgba(255,255,255,0.25)" }
+                    }
+
+                }
+
+            }
+
+        });
+
+    }
+
+
+    // ========================================
+    // TABEL REKAP: TAHUN x (RAWAT INAP, RAWAT JALAN, TOTAL)
+    // ========================================
+
+    function buatSel(tag, text) {
+
+        const el = document.createElement(tag);
+
+        el.textContent = text;
+
+        return el;
+
+    }
+
+    function buatTabelRekap(filteredRows) {
+
+        const thead = document.getElementById("rekapHead");
+        const tbody = document.getElementById("rekapBody");
+        const tfoot = document.getElementById("rekapFoot");
+        const empty = document.getElementById("tableEmpty");
+        const wrap = document.querySelector(".table-section .table-responsive");
+
+        thead.innerHTML = "";
+        tbody.innerHTML = "";
+        tfoot.innerHTML = "";
+
+        rekapTerakhir = hitungRekap(filteredRows);
+
+        const { years, perTahun, totals } = rekapTerakhir;
+
+        document.getElementById("tableRecordCount").textContent =
+            years.length + " Tahun";
+
+        if (!years.length) {
+            rekapTerakhir = null;
+            if (wrap) wrap.style.display = "none";
+            empty.style.display = "block";
+            return;
+        }
+
+        if (wrap) wrap.style.display = "";
+        empty.style.display = "none";
+
+        // ----- Header -----
+        const headerRow = document.createElement("tr");
+
+        headerRow.appendChild(buatSel("th", "Tahun"));
+        SERI.forEach(k => headerRow.appendChild(buatSel("th", k.label)));
+
+        thead.appendChild(headerRow);
+
+        // ----- Isi: satu baris per tahun ("-" bila belum ada data) -----
+        years.forEach(y => {
+
+            const tr = document.createElement("tr");
+
+            tr.appendChild(buatSel("td", y));
+
+            SERI.forEach(k => {
+                const d = perTahun[y][k.key];
+                tr.appendChild(buatSel("td", d.ada ? formatNumber(d.nilai) : "-"));
+            });
+
+            tbody.appendChild(tr);
+
+        });
+
+        // ----- Total keseluruhan -----
+        const trTotal = document.createElement("tr");
+
+        trTotal.appendChild(buatSel("td", "Total keseluruhan"));
+
+        SERI.forEach(k => {
+            trTotal.appendChild(buatSel("td", formatNumber(totals[k.key])));
+        });
+
+        tfoot.appendChild(trTotal);
+
+    }
+
+
+    // ========================================
+    // DOWNLOAD EXCEL (SESUAI FILTER)
+    // ========================================
+
+    function downloadExcel() {
+
+        if (window.CAN_DOWNLOAD === false) {
+            alert("Akun Anda tidak memiliki izin untuk mengunduh data.");
+            return;
+        }
+
+        if (typeof XLSX === "undefined") {
+            alert(
+                "Library Excel gagal dimuat. " +
+                "Periksa koneksi internet lalu muat ulang halaman."
+            );
+            return;
+        }
+
+        if (!rekapTerakhir) {
+            alert("Tidak ada data untuk diunduh dengan filter saat ini.");
+            return;
+        }
+
+        const { years, perTahun, totals, rows: dataTerfilter } = rekapTerakhir;
+
+        // Sheet 1: rekap per tahun (sama dengan tabel di layar)
+        const aoa = [["Tahun"].concat(SERI.map(k => k.label))];
+
+        years.forEach(y => {
+            aoa.push([y].concat(SERI.map(k => {
+                const d = perTahun[y][k.key];
+                return d.ada ? d.nilai : "-";
+            })));
+        });
+
+        aoa.push(["Total keseluruhan"].concat(SERI.map(k => totals[k.key])));
+
+        const ws1 = XLSX.utils.aoa_to_sheet(aoa);
+
+        ws1["!cols"] = [{ wch: 22 }].concat(SERI.map(() => ({ wch: 20 })));
+
+        // Sheet 2: data mentah yang lolos filter
+        const aoa2 = [headers].concat(
+            dataTerfilter.map(row => headers.map(h => row[h] ?? ""))
+        );
+
+        const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+
+        ws2["!cols"] = headers.map(h => ({
+            wch: Math.max(10, String(h).length + 2)
+        }));
+
+        const wb = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(wb, ws1, "Rekap Rehab Sosial");
+        XLSX.utils.book_append_sheet(wb, ws2, "Data Terfilter");
+
+        const rentang = years.length > 1
+            ? years[0] + "-" + years[years.length - 1]
+            : years[0];
+
+        XLSX.writeFile(wb, "Rekap_Rehabilitasi_Sosial_" + rentang + ".xlsx");
+
+    }
+
+
+    // ========================================
+    // JALANKAN DASHBOARD
+    // ========================================
+
+    slicers.forEach(s => {
+        buatSlicer(s);
+        createOptions(s);
+    });
+
+    updateDashboard();
+
+</script>
+
+</body>
+</html>

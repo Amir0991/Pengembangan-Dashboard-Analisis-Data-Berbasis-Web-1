@@ -1,0 +1,957 @@
+/* ========================================
+   PENGATURAN DASAR
+======================================== */
+
+/* Variabel agar jarak, tinggi & garis seragam di semua komponen */
+:root {
+    --gap: 40px;          /* jarak antar kolom (filter & kartu) */
+    --ctrl-h: 46px;       /* tinggi label & slicer */
+    --btn-h: 48px;        /* tinggi tombol navigasi */
+    --ctrl-radius: 23px;
+    --line: #050f1c;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #14335f;
+    color: white;
+    padding: 10px;
+}
+
+.dashboard {
+    width: 100%;
+    max-width: 1600px;
+    margin: auto;
+}
+
+
+/* ========================================
+   HEADER
+======================================== */
+
+.header {
+    min-height: 80px;
+    background: #0869a5;
+    border: 3px solid #071b2d;
+    border-radius: 18px;
+    position: relative;
+    text-align: center;
+    padding: 9px 110px;
+}
+
+.header h1 {
+    font-family: Georgia, serif;
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+.header h2 {
+    font-family: Georgia, serif;
+    font-size: 19px;
+}
+
+.logo {
+    position: absolute;
+    right: 5px;
+    top: 3px;
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    border-radius: 50%;
+}
+
+
+/* ========================================
+   NAVIGASI ATAS
+   (label di kiri selebar teksnya, tombol di kanan
+    berukuran tetap -> sama dengan halaman Kasus per Provinsi)
+======================================== */
+
+.navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--gap);
+    margin: 6px 0 19px;
+}
+
+.page-label {
+    flex: 0 1 auto;
+    max-width: 55%;
+    display: flex;
+    align-items: center;
+    height: var(--ctrl-h);
+    background: #0869a5;
+    border: 2px solid var(--line);
+    border-radius: var(--ctrl-radius);
+    padding: 0 20px;
+    font-family: Georgia, serif;
+    font-size: 17px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nav-buttons {
+    flex: 0 0 auto;
+    margin-left: auto;
+    display: flex;
+    gap: 10px;
+}
+
+/* lebar tombol tetap, jadi 2 tombol (halaman ini) dan
+   3 tombol (halaman lain) tampil dengan ukuran sama */
+   .nav-buttons {
+    display: flex;
+    gap: 5px;
+}
+
+.btn-home,
+.btn-reset,
+.btn-previous {
+    min-width: 220px;
+    padding: 10px;
+    border-radius: 20px;
+    border: 3px solid #071b2d;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.btn-home {
+    background: #08a9e5;
+}
+
+.btn-reset {
+    background: #df3030;
+}
+
+.btn-home:hover,
+.btn-previous:hover {
+    background: #087fbe;
+}
+
+.btn-reset:hover {
+    background: #b91c1c;
+}
+
+/* ========================================
+   SLICER
+======================================== */
+
+.filter-container {
+    display: grid;
+    grid-template-columns: repeat(4, 15%);
+    justify-content: start;
+    gap: var(--gap);
+    align-items: start;
+    margin: 0 0 14px;
+    position: relative;
+    z-index: 3000;
+}
+
+.filter-box {
+    width: 100%;
+    min-width: 0;
+    position: relative;
+}
+
+.filter-button {
+    width: 100%;
+    height: var(--ctrl-h);
+    background: #0869a5;
+    color: white;
+    border: 2px solid var(--line);
+    border-radius: var(--ctrl-radius);
+    padding: 0 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    font-family: inherit;
+}
+
+/* panah kecil di kanan slicer (seperti Looker Studio) */
+.caret {
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 4px solid #ffffff;
+}
+
+.filter-button:hover {
+    background: #087fbe;
+}
+
+
+/* ========================================
+   DROPDOWN SLICER
+   (disamakan dengan halaman Tersangka per Provinsi)
+======================================== */
+
+.dropdown {
+    display: none;
+    position: absolute;
+    top: calc(var(--ctrl-h) + 6px);
+    left: 0;
+    width: 100%;
+    min-width: 225px;
+    max-height: 365px;
+    background: #0870ad;
+    border: 2px solid #075b8e;
+    border-radius: 17px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, .35);
+    overflow: hidden;
+    color: #ffffff;
+    z-index: 2000;
+}
+
+.dropdown.active {
+    display: block;
+}
+
+.dropdown-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    font-size: 11px;
+    font-weight: bold;
+    background: #075e96;
+    color: #ffffff;
+}
+
+.search-box {
+    width: calc(100% - 20px);
+    margin: 8px 10px;
+    padding: 8px;
+    border: none;
+    outline: none;
+    border-radius: 7px;
+    background: #08649e;
+    color: #ffffff;
+    font-size: 11px;
+}
+
+.search-box::placeholder {
+    color: #c7e6f7;
+}
+
+.dropdown-list {
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 0 10px 10px;
+}
+
+.dropdown-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.dropdown-list::-webkit-scrollbar-thumb {
+    background: #b4d7eb;
+    border-radius: 10px;
+}
+
+.filter-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 2px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.filter-option:hover {
+    background: rgba(255, 255, 255, .12);
+}
+
+.option-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.option-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.filter-option input {
+    accent-color: #438dff;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+}
+
+.option-count {
+    font-weight: bold;
+    font-size: 11px;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.dropdown-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background: #075e96;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: normal;
+}
+
+.dropdown-footer button {
+    background: transparent;
+    color: #ffffff;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+
+/* ========================================
+   KARTU STATISTIK (4 kartu sejajar)
+======================================== */
+
+.statistics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--gap);
+    align-items: stretch;
+    width: 100%;
+    margin: 0 0 16px;
+}
+
+.stat-card {
+    min-width: 0;
+    min-height: 105px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 8px;
+    background: #0669aa;
+    border: 2px solid var(--line);
+    border-radius: 28px;
+    text-align: center;
+}
+
+.stat-card p {
+    width: 100%;
+    margin: 0 0 6px;
+    color: #d3e3ef;
+    font-size: clamp(13px, 1.1vw, 20px);
+    line-height: 1.2;
+    white-space: normal;
+}
+
+.stat-card h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: clamp(28px, 2.25vw, 42px);
+    line-height: 1.15;
+    font-weight: normal;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* ========================================
+   TREEMAP (panel paling atas)
+======================================== */
+
+.chart-section {
+    margin-top: 15px;
+    background: #14335f;
+    border: 3px solid #071b2d;
+    border-radius: 4px;
+    padding: 8px;
+    color: white;
+}
+
+.chart-title {
+    text-align: center;
+    font-family: Georgia, serif;
+    font-size: 17px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.chart-controls {
+    display: none;
+}
+
+.chart-wrapper {
+    width: 100%;
+    height: 420px;
+    position: relative;
+    background: #14335f;
+}
+
+#myChart {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.empty-message {
+    text-align: center;
+    padding: 25px;
+    color: #d5e7f4;
+}
+
+
+/* ========================================
+   DUA GRAFIK BERDAMPINGAN
+   (Top 10 Jenis Narkoba | Tren per Golongan)
+======================================== */
+
+.dual-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 12px;
+    width: 100%;
+}
+
+.dual-card {
+    min-width: 0;
+}
+
+/* judul berada DI ATAS panel, bukan di dalamnya */
+.dual-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+    padding: 4px 0 6px;
+}
+
+/* panel biru tempat grafik digambar */
+.dual-box {
+    position: relative;
+    height: 300px;
+    background: #0a5f9c;
+    border: 2px solid #071b2d;
+    border-radius: 4px;
+    padding: 8px;
+}
+
+.dual-box canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+
+/* ========================================
+   TABEL REKAP
+======================================== */
+
+.rekap-section {
+    margin-top: 14px;
+}
+
+.rekap-header {
+    position: relative;
+    min-height: 36px;
+    margin-bottom: 6px;
+    text-align: center;
+}
+
+.rekap-title {
+    margin: 0;
+    padding: 6px 150px;
+    color: #ffffff;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.btn-excel {
+    position: absolute;
+    right: 0;
+    top: 0;
+    background: #1e8e4e;
+    color: #ffffff;
+    border: 1px solid #07254a;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-excel:hover {
+    background: #17753f;
+}
+
+/* bingkai navy mengelilingi tabel */
+.rekap-frame {
+    background: #14335f;
+    border: 3px solid #071b2d;
+    border-radius: 4px;
+    padding-bottom: 4px;
+}
+
+/* label pojok kanan atas: "Tahun / BNN / POLRI / JUMLAH" */
+.rekap-pivot-label {
+    text-align: right;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12px;
+    font-weight: bold;
+    color: #ffffff;
+    padding: 6px 10px 2px;
+}
+
+.rekap-wrap {
+    overflow: auto;
+    max-height: 430px;
+}
+
+.rekap-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: max-content;
+    min-width: 100%;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.rekap-table th,
+.rekap-table td {
+    padding: 0 10px;
+    height: 29px;
+    white-space: nowrap;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    background: #14335f;
+}
+
+.rekap-table tbody tr.alt td {
+    background: #0a69a8;
+}
+
+.rekap-table .num {
+    text-align: right;
+    min-width: 64px;
+}
+
+/* header menempel di atas */
+.rekap-table thead th {
+    position: sticky;
+    background: #14335f;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+    text-align: center;
+    z-index: 3;
+}
+
+.rekap-table thead tr:first-child th {
+    top: 0;
+}
+
+.rekap-table thead tr:nth-child(2) th {
+    top: 29px;
+}
+
+.rekap-table th.yr {
+    border-left: 1px solid rgba(255, 255, 255, 0.3);
+    text-align: right;
+}
+
+.rekap-table th.met {
+    text-align: right;
+}
+
+/* dua kolom kiri menempel saat digeser ke samping */
+.rekap-table .c1 {
+    position: sticky;
+    left: 0;
+    min-width: 160px;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 2;
+}
+
+.rekap-table .c2 {
+    position: sticky;
+    left: 160px;
+    min-width: 180px;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 2;
+}
+
+/* kolom "Order Golongan" (rowspan) selalu navy */
+.rekap-table tbody td.c1 {
+    background: #14335f;
+    vertical-align: top;
+    padding-top: 7px;
+    border-right: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.rekap-table thead th.c1,
+.rekap-table thead th.c2 {
+    z-index: 5;
+    text-align: left;
+}
+
+/* baris "Total keseluruhan" menempel di bawah */
+.rekap-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    background: #14335f;
+    font-weight: bold;
+    border-top: 2px solid rgba(255, 255, 255, 0.6);
+    z-index: 3;
+}
+
+.rekap-table tfoot td.c1 {
+    z-index: 6;
+}
+
+
+/* ========================================
+   NAVIGASI BAWAH (Previous Page)
+======================================== */
+
+.bottom-navigation {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    margin: 15px 0;
+    position: relative;
+    z-index: 5;
+}
+
+.previous-navigation {
+    justify-content: space-between;
+}
+
+.btn-next,
+.btn-previous {
+    display: inline-block;
+    min-width: 200px;
+    padding: 12px 20px;
+    background: #08a9e5;
+    color: white;
+    border: 2px solid #071b2d;
+    border-radius: 20px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-next:hover,
+.btn-previous:hover {
+    background: #087fbe;
+}
+
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 900px) {
+
+    .statistics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .stat-card {
+        min-height: 115px;
+    }
+
+    .stat-card p {
+        font-size: clamp(13px, 2vw, 18px);
+    }
+
+    .stat-card h2 {
+        font-size: clamp(27px, 4vw, 38px);
+    }
+
+    :root {
+        --gap: 12px;
+    }
+
+    .navigation {
+        flex-wrap: wrap;
+    }
+
+    .page-label {
+        flex: 1 1 100%;
+        max-width: none;
+        white-space: normal;
+        height: auto;
+        min-height: var(--ctrl-h);
+        padding: 8px 20px;
+    }
+
+    .nav-buttons {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .btn-home,
+    .btn-reset,
+    .nav-buttons .btn-next {
+        flex: 1;
+        font-size: 15px;
+    }
+
+    .filter-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .dual-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .dual-box {
+        height: 340px;
+    }
+
+    .rekap-title {
+        padding: 6px 0 44px;
+    }
+
+    .btn-excel {
+        top: auto;
+        bottom: 0;
+        right: 50%;
+        transform: translateX(50%);
+    }
+}
+
+@media (max-width: 550px) {
+
+    .header {
+        padding: 15px 75px 15px 8px;
+    }
+
+    .header h1 {
+        font-size: 15px;
+    }
+
+    .header h2 {
+        font-size: 13px;
+    }
+
+    .logo {
+        width: 60px;
+        height: 60px;
+    }
+
+    .filter-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .filter-box {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .dropdown {
+        min-width: 260px;
+    }
+
+    .statistics {
+        gap: 8px;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .stat-card {
+        min-height: 100px;
+        padding: 10px 5px;
+    }
+
+    .stat-card p {
+        font-size: 11px;
+        margin-bottom: 7px;
+    }
+
+    .stat-card h2 {
+        font-size: 25px;
+    }
+
+    .chart-wrapper {
+        height: 300px !important;
+    }
+
+    .dual-title,
+    .chart-title,
+    .rekap-title {
+        font-size: 14px;
+    }
+
+    .dual-box {
+        height: 280px;
+        padding: 4px;
+    }
+}
+
+@media (max-width: 340px) {
+    .statistics {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ========================================
+   MENU DROPDOWN DASHBOARD LAIN
+======================================== */
+
+.nav-menu {
+    position: relative;
+    z-index: 3500;
+}
+
+.btn-menu {
+    min-width: 220px;
+    padding: 10px;
+    border-radius: 20px;
+    border: 3px solid #071b2d;
+    background: #08a9e5;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.btn-menu span {
+    font-size: 10px;
+    margin-left: 6px;
+}
+
+.btn-home:hover,
+.btn-menu:hover {
+    background: #087fbe;
+}
+
+.nav-menu-list {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 100%;
+    min-width: 220px;
+    background: #0870ad;
+    border: 2px solid #075b8e;
+    border-radius: 17px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, .35);
+    overflow: hidden;
+}
+
+.nav-menu.open .nav-menu-list {
+    display: block;
+}
+
+.nav-menu-list a {
+    display: block;
+    padding: 11px 16px;
+    color: #ffffff;
+    font-size: 13px;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, .15);
+}
+
+.nav-menu-list a:last-child {
+    border-bottom: none;
+}
+
+.nav-menu-list a:hover {
+    background: rgba(255, 255, 255, .15);
+}
+
+@media(max-width: 900px) {
+    .nav-menu {
+        flex: 1;
+    }
+
+    .btn-menu {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+       .nav-buttons .nav-menu {
+            position: relative;
+            z-index: 3500;
+        }
+        .nav-buttons .btn-menu {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 44px;
+            min-width: 0;
+            padding: 0 18px;
+            background: var(--pn);
+            color: var(--tx);
+            border: 1px solid var(--bd2);
+            border-radius: 999px;
+            font: 600 13px var(--fb);
+            cursor: pointer;
+        }
+        .nav-buttons .btn-menu:hover {
+            background: var(--pn3);
+        }
+        .nav-buttons .btn-menu span {
+            font-size: 9px;
+            color: var(--mut);
+        }
+        .nav-buttons .nav-menu-list {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            min-width: 100%;
+            width: max-content;
+            background: var(--pn);
+            border: 1px solid var(--bd2);
+            border-radius: 14px;
+            box-shadow: var(--sh);
+            overflow: hidden;
+        }
+        .nav-buttons .nav-menu.open .nav-menu-list {
+            display: block;
+        }
+        .nav-buttons .nav-menu-list a {
+            display: block;
+            padding: 11px 18px;
+            color: var(--tx);
+            font: 500 13px var(--fb);
+            text-decoration: none;
+            border-bottom: 1px solid var(--bd);
+        }
+        .nav-buttons .nav-menu-list a:last-child {
+            border-bottom: none;
+        }
+        .nav-buttons .nav-menu-list a:hover {
+            background: rgba(45, 212, 191, .08);
+            color: var(--acc);
+        }
+        @media (max-width: 900px) {
+            .nav-buttons .nav-menu { flex: 1; }
+            .nav-buttons .btn-menu { width: 100%; justify-content: space-between; }
+        }

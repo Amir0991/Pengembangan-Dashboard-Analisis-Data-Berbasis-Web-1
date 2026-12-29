@@ -1,0 +1,1475 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pasien Rehabilitasi Berdasarkan Jenis Kelamin (Triwulanan)</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- SheetJS: untuk download Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- CSS Dashboard -->
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/rehabilitasi.css' %}">
+
+    {% include 'dashboard/_head_theme.html' %}
+
+    <style>
+        .rekap-table thead tr:first-child th {
+            text-align: center !important;
+        }
+    </style>
+</head>
+
+<body class="app-body role-{{ role }}">
+{% include 'dashboard/_sidebar.html' %}
+
+<div class="dashboard">
+
+    <!-- HEADER -->
+    <header class="header">
+
+        <h1>PASIEN REHABILITASI BERDASARKAN JENIS KELAMIN (TRIWULAN)</h1>
+
+        <h2>Badan Narkotika Nasional Republik Indonesia</h2>
+
+        <img
+            src="{% static 'dashboard/images/logo-bnn.png' %}"
+            class="logo"
+            alt="Logo BNN"
+        >
+
+    </header>
+
+
+    <!-- NAVIGASI -->
+    <div class="navigation">
+
+        <div class="page-label">
+            BIDANG REHABILITASI — Pasien Rehabilitasi > Jenis Kelamin (Triwulanan)
+        </div>
+
+        <div class="nav-buttons">
+
+            <button class="btn-home"
+                    data-url="{% url 'home_triwulan' %}"
+                    onclick="location.href=this.dataset.url">
+                Halaman Utama
+            </button>
+
+            {% if nav_id %}
+            <div class="nav-menu" id="navMenu">
+
+                <button type="button" class="btn-menu" id="navMenuBtn"
+                        aria-haspopup="true" aria-expanded="false"
+                        onclick="toggleNavMenu(event)">
+                    Dashboard Lainnya <span>▼</span>
+                </button>
+
+                <div class="nav-menu-list" id="navMenuList" role="menu">
+                    <a href="{% url 'rehabilitasi_triwulan' nav_id %}" role="menuitem">Per Provinsi (TW)</a>
+                    <a href="{% url 'rehab_kelamin_tw' nav_id %}" role="menuitem">Jenis Kelamin (TW)</a>
+                    <a href="{% url 'rehab_usia_tw' nav_id %}" role="menuitem">Kelompok Usia (TW)</a>
+                    <a href="{% url 'rehab_pendidikan_tw' nav_id %}" role="menuitem">Pendidikan (TW)</a>
+                    <a href="{% url 'rehab_pekerjaan_tw' nav_id %}" role="menuitem">Pekerjaan (TW)</a>
+                </div>
+            </div>
+            {% endif %}
+
+            <button class="btn-reset" onclick="resetFilter()">
+                Reset Filter
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- SLICER: TAHUN (1 TAHUN DEFAULT), TRIWULAN, FASILITAS, JENIS KELAMIN -->
+    <div class="filter-container">
+
+        <!-- SLICER TAHUN -->
+        <div class="filter-box">
+
+            <button class="filter-button" onclick="toggleDropdown('tahunDropdown')">
+                <span id="tahunBtnText" data-nama="Tahun">Tahun</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="tahunDropdown">
+
+                <div class="dropdown-header">
+                    <span>Tahun (Filter)</span>
+                    <span id="tahunCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('tahunList', this.value)"
+                >
+
+                <div class="dropdown-list" id="tahunList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="tahunSelected">0 dipilih</span>
+                    <button type="button" id="tahunToggle"
+                            onclick="toggleSelectAll('tahunList')">
+                        Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SLICER TRIWULAN -->
+        <div class="filter-box">
+
+            <button class="filter-button" onclick="toggleDropdown('triwulanDropdown')">
+                <span id="triwulanBtnText" data-nama="Triwulan">Triwulan</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="triwulanDropdown">
+
+                <div class="dropdown-header">
+                    <span>Triwulan (Filter)</span>
+                    <span id="triwulanCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('triwulanList', this.value)"
+                >
+
+                <div class="dropdown-list" id="triwulanList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="triwulanSelected">0 dipilih</span>
+                    <button type="button" id="triwulanToggle"
+                            onclick="toggleSelectAll('triwulanList')">
+                        Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SLICER FASILITAS -->
+        <div class="filter-box" id="fasilitasBox">
+
+            <button class="filter-button" onclick="toggleDropdown('fasilitasDropdown')">
+                <span id="fasilitasBtnText" data-nama="Fasilitas">Fasilitas</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="fasilitasDropdown">
+
+                <div class="dropdown-header">
+                    <span>Fasilitas (Filter)</span>
+                    <span id="fasilitasCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('fasilitasList', this.value)"
+                >
+
+                <div class="dropdown-list" id="fasilitasList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="fasilitasSelected">0 dipilih</span>
+                    <button type="button" id="fasilitasToggle"
+                            onclick="toggleSelectAll('fasilitasList')">
+                        Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SLICER JENIS KELAMIN -->
+        <div class="filter-box">
+
+            <button class="filter-button" onclick="toggleDropdown('kelaminDropdown')">
+                <span id="kelaminBtnText" data-nama="Jenis Kelamin">Jenis Kelamin</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="kelaminDropdown">
+
+                <div class="dropdown-header">
+                    <span>Jenis Kelamin (Filter)</span>
+                    <span id="kelaminCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('kelaminList', this.value)"
+                >
+
+                <div class="dropdown-list" id="kelaminList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="kelaminSelected">0 dipilih</span>
+                    <button type="button" id="kelaminToggle"
+                            onclick="toggleSelectAll('kelaminList')">
+                        Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- STATISTIK -->
+    <section class="statistics stat-4">
+
+        <div class="stat-card">
+            <p>JUMLAH PASIEN REHABILITASI</p>
+            <h2 id="totalPasien">0</h2>
+        </div>
+
+        <div class="stat-card" id="kartuFasilitas" style="display: none;">
+            <p>JUMLAH FASILITAS</p>
+            <h2 id="totalFasilitas">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>LAKI-LAKI</p>
+            <h2 id="totalLaki">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>PEREMPUAN</p>
+            <h2 id="totalPerempuan">0</h2>
+        </div>
+
+    </section>
+
+
+    <!-- GRAFIK TAMBAHAN -->
+    <section class="additional-charts">
+
+        <!-- PASIEN PER JENIS KELAMIN PER TRIWULAN -->
+        <div class="additional-chart-card">
+
+            <h3>Pasien Berdasarkan Triwulan</h3>
+
+            <div class="additional-chart-wrapper">
+                <canvas id="kelaminTahunChart"></canvas>
+            </div>
+
+            <div id="kelaminTahunEmpty" class="chart-empty">
+                Data jenis kelamin belum tersedia.
+            </div>
+
+        </div>
+
+        <!-- TREN PER JENIS KELAMIN PER FASILITAS -->
+        <div class="additional-chart-card">
+
+            <h3 id="judulTren">Tren Pasien Berdasarkan Fasilitas</h3>
+
+            <div class="additional-chart-wrapper">
+                <canvas id="trendChart"></canvas>
+            </div>
+
+            <div id="trendEmpty" class="chart-empty">
+                Data tren belum tersedia.
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- TABEL REKAP -->
+    <section class="table-section">
+
+        <h3 class="table-title">
+            Tabel Rekap Pasien Rehabilitasi Triwulan Berdasarkan Jenis Kelamin
+        </h3>
+
+        <div class="table-filter-info">
+            <span id="infoKolom">Tahun - Triwulan / Laki-Laki / Perempuan / Jumlah</span>
+            <span id="tableRecordCount">0 Fasilitas</span>
+            <button type="button" class="btn-excel" onclick="downloadExcel()">
+                ⬇ Download Excel
+            </button>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="rekap-table" id="rekapTable">
+                <thead id="rekapHead"></thead>
+                <tbody id="rekapBody"></tbody>
+                <tfoot id="rekapFoot"></tfoot>
+            </table>
+
+        </div>
+
+        <div id="tableEmpty" class="table-empty" style="display:none">
+            Tidak ada data untuk filter yang dipilih.
+        </div>
+
+    </section>
+
+</div> <!-- akhir .dashboard -->
+
+
+<!-- DATA DARI DJANGO -->
+{{ dataset.rows|json_script:"dataset-rows" }}
+{{ dataset.headers|json_script:"dataset-headers" }}
+
+
+<script>
+
+    // ========================================
+    // MEMBACA DATA EXCEL DARI DJANGO
+    // Kolom Excel:
+    // Tahun | Triwulan | Jenis Kelamin | Balai Besar Rehab Lido JABAR | Balai Rehab Baddoka Makassar SULSEL | ... | Jumlah
+    // ========================================
+    let rows = JSON.parse(
+        document.getElementById("dataset-rows").textContent || "[]"
+    );
+
+    const headers = JSON.parse(
+        document.getElementById("dataset-headers").textContent || "[]"
+    );
+
+    function bersihkan(text) {
+        return String(text ?? "")
+            .replace(/[\u00A0\u200B-\u200D\uFEFF]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function cariHeader(uji) {
+        return headers.find(h => uji(bersihkan(h).toLowerCase()));
+    }
+
+
+    // ========================================
+    // MEMBACA ANGKA & FORMAT PERIODE
+    // ========================================
+    function toNumber(value) {
+        if (typeof value === "number") {
+            return Number.isFinite(value) ? value : 0;
+        }
+
+        if (value === null || value === undefined || value === "") {
+            return 0;
+        }
+
+        let text = String(value).trim();
+
+        if (text.includes(",") && text.includes(".")) {
+            text = text.replace(/\./g, "").replace(",", ".");
+        } else if (text.includes(",")) {
+            text = text.replace(",", ".");
+        } else if (/^-?\d{1,3}(\.\d{3})+$/.test(text)) {
+            text = text.replace(/\./g, "");
+        }
+
+        text = text.replace(/[^\d.-]/g, "");
+
+        const result = Number(text);
+
+        return Number.isFinite(result) ? result : 0;
+    }
+
+    function formatNumber(value) {
+        return Number(value || 0).toLocaleString("id-ID");
+    }
+
+    function formatRibu(value) {
+        const v = Number(value) || 0;
+
+        if (Math.abs(v) >= 1000) {
+            return (v / 1000)
+                .toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " rb";
+        }
+
+        return v.toLocaleString("id-ID");
+    }
+
+    function teksTahun(value) {
+        if (typeof value === "number" && Number.isInteger(value)) return String(value);
+        return String(value ?? "").trim().replace(/\.0+$/, "");
+    }
+
+    const sortId = (a, b) => String(a).localeCompare(String(b), "id", { numeric: true });
+
+    function nomorTw(t) {
+        const s = String(t).trim().toUpperCase().replace(/^TW\s*/, "");
+        const peta = { I: 1, II: 2, III: 3, IV: 4 };
+        return peta[s] || parseInt(s, 10) || 99;
+    }
+
+    const urutTw = (a, b) => (nomorTw(a) - nomorTw(b)) || sortId(a, b);
+
+    function labelTw(t) {
+        const s = String(t).trim();
+        if (!s || s === "-") return s;
+        return /^(IV|III|II|I|[1-4])$/i.test(s) ? "TW " + s.toUpperCase() : s;
+    }
+
+    const urutPeriode = (a, b) => sortId(a.tahun, b.tahun) || urutTw(a.tw, b.tw);
+
+
+    // ========================================
+    // MENENTUKAN KOLOM
+    // ========================================
+    const LAKI = "Laki-Laki";
+    const PEREMPUAN = "Perempuan";
+
+    const tahunColumn = cariHeader(h => h === "tahun");
+
+    const triwulanColumn =
+        cariHeader(h => h === "triwulan" || h === "tw") ||
+        cariHeader(h => h.includes("triwulan"));
+
+    const kelaminColumn = cariHeader(h =>
+        h.includes("kelamin") || h === "jk" || h === "gender" || h === "sex"
+    );
+
+    const fasilitasSingleColumn = cariHeader(h => h === "fasilitas" || h === "nama fasilitas");
+
+    const nilaiColumn = cariHeader(h => h === "total" || h === "jumlah" || h === "jumlah pasien");
+
+    // Kolom fasilitas berbentuk lebar (mis. Balai Besar Rehab Lido JABAR, Loka Rehab Batam KEPRI, dst.)
+    const kolomNonFasilitas = new Set(
+        [tahunColumn, triwulanColumn, kelaminColumn, fasilitasSingleColumn, nilaiColumn].filter(Boolean)
+    );
+
+    const fasilitasColumns = fasilitasSingleColumn
+        ? []
+        : headers.filter(h => {
+            if (kolomNonFasilitas.has(h)) return false;
+            const low = bersihkan(h).toLowerCase();
+            if (/^(no|nomor|catatan|keterangan|sumber)$/.test(low)) return false;
+            return true;
+        });
+
+    function urutKelamin(a, b) {
+        const peringkat = n => n === LAKI ? 0 : n === PEREMPUAN ? 1 : 2;
+        return peringkat(a) - peringkat(b) || a.localeCompare(b, "id");
+    }
+
+    function seragamkanKelamin(nilai) {
+        const teks = bersihkan(nilai);
+        if (/^(l|lk|laki(\s|-)*laki|laki|pria|male)$/i.test(teks)) return LAKI;
+        if (/^(p|pr|perempuan|wanita|female)$/i.test(teks)) return PEREMPUAN;
+        return teks;
+    }
+
+
+    // ========================================
+    // MEMBERSIHKAN & MENYERAGAMKAN DATA
+    // ========================================
+    (function () {
+        const labelTotal = /^(grand\s*)?(jumlah|total|sub\s*total|subtotal|nasional)$/i;
+
+        rows = rows.filter(row => !headers.some(h =>
+            typeof row[h] === "string" &&
+            labelTotal.test(bersihkan(row[h]))
+        ));
+    })();
+
+    // Bentuk seragam: { tahun, tw, periodeKey, periodeLabel, fasilitas, kelamin, nilai }
+    const data = [];
+
+    (function () {
+        if (!tahunColumn || !triwulanColumn || !kelaminColumn) return;
+
+        const kanonikFasilitas = {};
+
+        function namaKanonik(nilai) {
+            const teks = bersihkan(nilai);
+            if (!teks) return "";
+            const kunci = teks.toLowerCase();
+            if (!(kunci in kanonikFasilitas)) kanonikFasilitas[kunci] = teks;
+            return kanonikFasilitas[kunci];
+        }
+
+        rows.forEach(row => {
+            const tahun = teksTahun(row[tahunColumn]);
+            const tw = String(row[triwulanColumn] ?? "").trim();
+            const kelamin = seragamkanKelamin(row[kelaminColumn]);
+
+            if (!tahun || !tw || !kelamin) return;
+
+            const periodeKey = `${tahun}|||${tw}`;
+            const periodeLabel = `${tahun} - ${labelTw(tw)}`;
+
+            // Format A: banyak kolom fasilitas (seperti contoh data eksport rehap_kelamin tw.xlsx)
+            if (fasilitasColumns.length > 0) {
+                fasilitasColumns.forEach(col => {
+                    const fas = namaKanonik(col);
+                    data.push({
+                        tahun,
+                        tw,
+                        periodeKey,
+                        periodeLabel,
+                        fasilitas: fas,
+                        kelamin,
+                        nilai: toNumber(row[col])
+                    });
+                });
+                return;
+            }
+
+            // Format B: kolom Fasilitas tunggal + kolom Jumlah
+            const fas = fasilitasSingleColumn ? namaKanonik(row[fasilitasSingleColumn]) : "";
+            const nilai = nilaiColumn ? toNumber(row[nilaiColumn]) : 0;
+
+            data.push({
+                tahun,
+                tw,
+                periodeKey,
+                periodeLabel,
+                fasilitas: fas,
+                kelamin,
+                nilai
+            });
+        });
+    })();
+
+    if (!tahunColumn || !triwulanColumn || !kelaminColumn || data.length === 0) {
+        alert(
+            "Kolom Tahun, Triwulan, Jenis Kelamin, atau Fasilitas tidak ditemukan.\n\n" +
+            "Dataset: {{ dataset.nama_file|escapejs }}\n\n" +
+            "Header terbaca:\n" + headers.join(" | ")
+        );
+    }
+
+
+    // ========================================
+    // MEMBUAT PILIHAN SLICER
+    // ========================================
+    const slicerMeta = {
+        tahunList:    { kunci: "tahun",     prefix: "tahun" },
+        triwulanList: { kunci: "tw",        prefix: "triwulan" },
+        fasilitasList:{ kunci: "fasilitas", prefix: "fasilitas" },
+        kelaminList:  { kunci: "kelamin",   prefix: "kelamin" }
+    };
+
+    function uniqueValues(kunci) {
+        return [...new Set(data.map(d => d[kunci]).filter(v => v !== ""))]
+            .sort(sortId);
+    }
+
+    const tahunValues = uniqueValues("tahun");
+    const twValues = uniqueValues("tw").sort(urutTw);
+    const kelaminValues = uniqueValues("kelamin").sort(urutKelamin);
+    const fasilitasValues = uniqueValues("fasilitas");
+
+    const adaFasilitas = fasilitasValues.length > 0;
+
+    // Tahun default: hanya 1 tahun terbaru yang dipilih saat awal & reset
+    const defaultTahun = tahunValues.length ? tahunValues[tahunValues.length - 1] : null;
+
+    if (!adaFasilitas) {
+        ["fasilitasBox", "kartuFasilitas"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = "none";
+        });
+    }
+
+    function createOptions(containerId, values) {
+        const container = document.getElementById(containerId);
+        const kunci = slicerMeta[containerId].kunci;
+
+        container.innerHTML = "";
+
+        values.forEach(value => {
+            const label = document.createElement("div");
+            label.className = "filter-option";
+
+            const left = document.createElement("div");
+            left.className = "option-left";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = value;
+
+            // Khusus Tahun: hanya centang 1 tahun terbaru (tidak dipilih semua).
+            // Untuk Triwulan, Fasilitas, & Jenis Kelamin: centang semua.
+            if (containerId === "tahunList") {
+                checkbox.checked = (value === defaultTahun);
+            } else {
+                checkbox.checked = true;
+            }
+
+            checkbox.addEventListener("change", updateDashboard);
+
+            const text = document.createElement("label");
+            text.textContent = containerId === "triwulanList" ? labelTw(value) : value;
+
+            text.addEventListener("click", () => {
+                checkbox.checked = !checkbox.checked;
+                updateDashboard();
+            });
+
+            left.appendChild(checkbox);
+            left.appendChild(text);
+
+            const count = document.createElement("span");
+            count.className = "option-count";
+            count.textContent = data.filter(d => d[kunci] === value).length;
+
+            label.appendChild(left);
+            label.appendChild(count);
+
+            container.appendChild(label);
+        });
+
+        updateSelectedCount(containerId);
+    }
+
+    function getSelected(containerId) {
+        return [...document.querySelectorAll(
+            "#" + containerId + " input:checked"
+        )].map(input => input.value);
+    }
+
+    function updateSelectedCount(containerId) {
+        const selected = getSelected(containerId);
+        const total = document.querySelectorAll("#" + containerId + " input[type='checkbox']").length;
+        const prefix = slicerMeta[containerId].prefix;
+
+        document.getElementById(prefix + "Selected").textContent =
+            selected.length + " dipilih";
+
+        document.getElementById(prefix + "Count").textContent =
+            selected.length;
+
+        const btnText = document.getElementById(prefix + "BtnText");
+        if (btnText) {
+            const nama = btnText.dataset.nama || btnText.textContent;
+            btnText.textContent = (!total || selected.length === total)
+                ? nama
+                : `${nama} (${selected.length})`;
+        }
+    }
+
+    function toggleSelectAll(containerId) {
+        const checkboxes = document.querySelectorAll(
+            "#" + containerId + " input[type='checkbox']"
+        );
+
+        const allChecked = [...checkboxes].every(
+            checkbox => checkbox.checked
+        );
+
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = !allChecked;
+        });
+
+        updateDashboard();
+    }
+
+    function searchOptions(containerId, keyword) {
+        document.querySelectorAll(
+            "#" + containerId + " .filter-option"
+        ).forEach(option => {
+            option.style.display =
+                option.textContent.toLowerCase().includes(keyword.toLowerCase())
+                    ? "flex" : "none";
+        });
+    }
+
+
+    // ========================================
+    // DROPDOWN & MENU NAVIGASI
+    // ========================================
+    function toggleDropdown(id) {
+        const dropdown = document.getElementById(id);
+        const wasActive = dropdown.classList.contains("active");
+
+        document.querySelectorAll(".dropdown").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        if (!wasActive) {
+            dropdown.classList.add("active");
+        }
+    }
+
+    document.addEventListener("click", function (event) {
+        if (!event.target.closest(".filter-box")) {
+            document.querySelectorAll(".dropdown").forEach(item => {
+                item.classList.remove("active");
+            });
+        }
+    });
+
+    function tutupNavMenu() {
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        if (!menu) return;
+        menu.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleNavMenu(event) {
+        event.stopPropagation();
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        const buka = !menu.classList.contains("open");
+        menu.classList.toggle("open", buka);
+        btn.setAttribute("aria-expanded", buka ? "true" : "false");
+    }
+
+    document.addEventListener("click", function(event) {
+        if (!event.target.closest("#navMenu")) tutupNavMenu();
+    });
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") tutupNavMenu();
+    });
+
+
+    // ========================================
+    // WARNA & PENGATURAN GRAFIK
+    // ========================================
+    const WARNA_BATANG = {
+        "Perempuan": "#4285f4",
+        "Laki-Laki": "#f39a3d",
+        "Jumlah": "#a97fe0"
+    };
+
+    const WARNA_GARIS = {
+        "Perempuan": "#2f6fe4",
+        "Laki-Laki": "#e8d92e"
+    };
+
+    const WARNA_LAIN = ["#b5c93a", "#c9c9d6", "#c0724a", "#4a7fe8"];
+
+    function warnaDari(peta, nama, urutan) {
+        return peta[nama] || WARNA_LAIN[urutan % WARNA_LAIN.length];
+    }
+
+    Chart.defaults.color = "white";
+
+    function opsiSumbu(ukuranFont, formatTick) {
+        return {
+            ticks: {
+                color: "white",
+                font: { size: ukuranFont },
+                callback: value => formatTick(value)
+            },
+            grid: { color: "rgba(255,255,255,0.25)" }
+        };
+    }
+
+
+    // Legenda di tengah atas, agak naik tetapi tetap berjarak dari grafik
+    function legendaGrafik() {
+        return {
+            position: "top",
+            align: "center",
+            labels: { color: "white", boxWidth: 44, boxHeight: 14, padding: 4, font: { size: 11 } },
+            onClick: Chart.defaults.plugins.legend.onClick
+        };
+    }
+
+    const jarakLegenda = {
+        id: "jarakLegenda",
+        beforeInit(chart) {
+            const fit = chart.legend.fit;
+            chart.legend.fit = function () {
+                fit.bind(chart.legend)();
+                this.height += 14;
+            };
+        }
+    };
+
+    // Angka di atas setiap batang
+    const angkaBatang = {
+        id: "angkaBatang",
+        afterDatasetsDraw(chart) {
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.fillStyle = "white";
+            ctx.font = "bold 10px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            chart.data.datasets.forEach((ds, di) => {
+                if (!chart.isDatasetVisible(di)) return;
+                chart.getDatasetMeta(di).data.forEach((bar, i) => {
+                    const v = Number(ds.data[i]) || 0;
+                    ctx.fillText(formatRibu(v), bar.x, bar.y - 4);
+                });
+            });
+            ctx.restore();
+        }
+    };
+
+    // Angka di atas setiap titik garis (disembunyikan jika kategori > 12)
+    const angkaTitik = {
+        id: "angkaTitik",
+        afterDatasetsDraw(chart) {
+            if (chart.data.labels.length > 12) return;
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.fillStyle = "white";
+            ctx.font = "bold 10px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            chart.data.datasets.forEach((ds, di) => {
+                if (!chart.isDatasetVisible(di)) return;
+                chart.getDatasetMeta(di).data.forEach((pt, i) => {
+                    ctx.fillText(formatRibu(Number(ds.data[i]) || 0), pt.x, pt.y - 9);
+                });
+            });
+            ctx.restore();
+        }
+    };
+
+
+    // ========================================
+    // DASHBOARD
+    // ========================================
+    let kelaminTahunChart = null;
+    let trendChart = null;
+    let rekapTerakhir = null;
+    let lastFiltered = data.slice();
+
+    function updateDashboard() {
+        updateSelectedCount("tahunList");
+        updateSelectedCount("triwulanList");
+        updateSelectedCount("kelaminList");
+
+        if (adaFasilitas) updateSelectedCount("fasilitasList");
+
+        const selectedYears = getSelected("tahunList");
+        const selectedTw = getSelected("triwulanList");
+        const selectedKelamin = getSelected("kelaminList");
+        const selectedFasilitas = adaFasilitas ? getSelected("fasilitasList") : [];
+
+        const filtered = data.filter(d =>
+            selectedYears.includes(d.tahun) &&
+            selectedTw.includes(d.tw) &&
+            selectedKelamin.includes(d.kelamin) &&
+            (!adaFasilitas || selectedFasilitas.includes(d.fasilitas))
+        );
+
+        lastFiltered = filtered;
+
+        // KARTU STATISTIK
+        const perKelamin = {};
+        const perFasilitas = {};
+        let totalPasien = 0;
+
+        filtered.forEach(d => {
+            totalPasien += d.nilai;
+            perKelamin[d.kelamin] = (perKelamin[d.kelamin] || 0) + d.nilai;
+            if (d.fasilitas) {
+                perFasilitas[d.fasilitas] = (perFasilitas[d.fasilitas] || 0) + d.nilai;
+            }
+        });
+
+        const jumlahLaki = perKelamin[LAKI] || 0;
+        const jumlahPerempuan = perKelamin[PEREMPUAN] || 0;
+
+        document.getElementById("totalPasien").textContent =
+            formatNumber(totalPasien);
+
+        document.getElementById("totalFasilitas").textContent =
+            formatNumber(Object.keys(perFasilitas).length);
+
+        document.getElementById("totalLaki").textContent =
+            formatNumber(jumlahLaki);
+
+        document.getElementById("totalPerempuan").textContent =
+            formatNumber(jumlahPerempuan);
+
+        buatGrafikKelaminPeriode(filtered);
+        buatGrafikTrenFasilitas(filtered);
+        buatTabelRekap(filtered);
+    }
+
+
+    // ========================================
+    // BANTUAN GRAFIK
+    // ========================================
+    function urutGrafik(a, b) {
+        const peringkat = n => n === PEREMPUAN ? 0 : n === LAKI ? 1 : 2;
+        return peringkat(a) - peringkat(b) || a.localeCompare(b, "id");
+    }
+
+    function daftarPeriode(filtered) {
+        const map = new Map();
+        filtered.forEach(d => {
+            if (!map.has(d.periodeKey)) {
+                map.set(d.periodeKey, {
+                    key: d.periodeKey,
+                    tahun: d.tahun,
+                    tw: d.tw,
+                    label: d.periodeLabel
+                });
+            }
+        });
+        return [...map.values()].sort(urutPeriode);
+    }
+
+    function rentangPeriode(periods) {
+        if (!periods.length) return "";
+        return periods.length > 1
+            ? `${periods[0].label} s.d. ${periods[periods.length - 1].label}`
+            : periods[0].label;
+    }
+
+    function bungkus(teks, lebar) {
+        const kata = String(teks).split(" ");
+        const baris = [];
+        let sekarang = "";
+
+        kata.forEach(k => {
+            if (sekarang && (sekarang + " " + k).length > lebar) {
+                baris.push(sekarang);
+                sekarang = k;
+            } else {
+                sekarang = sekarang ? sekarang + " " + k : k;
+            }
+        });
+
+        if (sekarang) baris.push(sekarang);
+
+        return baris;
+    }
+
+    function jumlahDi(filtered, uji) {
+        return filtered.reduce((s, d) => uji(d) ? s + d.nilai : s, 0);
+    }
+
+
+    // ========================================
+    // PASIEN PER JENIS KELAMIN PER TRIWULAN (BATANG BERKELOMPOK)
+    // ========================================
+    function buatGrafikKelaminPeriode(filtered) {
+        const canvas = document.getElementById("kelaminTahunChart");
+        const empty = document.getElementById("kelaminTahunEmpty");
+
+        const periods = daftarPeriode(filtered);
+        const kelaminList = [...new Set(filtered.map(d => d.kelamin))]
+            .sort(urutGrafik);
+
+        const hasData = periods.length > 0 && filtered.some(d => d.nilai > 0);
+
+        canvas.style.display = hasData ? "block" : "none";
+        empty.style.display = hasData ? "none" : "block";
+
+        if (kelaminTahunChart) {
+            kelaminTahunChart.destroy();
+            kelaminTahunChart = null;
+        }
+
+        if (!hasData) return;
+
+        const datasets = kelaminList.map((kelamin, i) => ({
+            label: kelamin,
+            data: periods.map(p =>
+                jumlahDi(filtered, d => d.periodeKey === p.key && d.kelamin === kelamin)
+            ),
+            backgroundColor: warnaDari(WARNA_BATANG, kelamin, i),
+            borderColor: "rgba(255,255,255,0.65)",
+            borderWidth: 1
+        }));
+
+        kelaminTahunChart = new Chart(canvas, {
+            type: "bar",
+            data: {
+                labels: periods.map(p => p.label),
+                datasets: datasets
+            },
+            plugins: [angkaBatang, jarakLegenda],
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { top: 4 } },
+                plugins: {
+                    legend: legendaGrafik(),
+                    tooltip: {
+                        callbacks: {
+                            label: ctx =>
+                                ctx.dataset.label + ": " + formatNumber(ctx.raw)
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: "white", font: { size: 10 } },
+                        grid: { display: false }
+                    },
+                    y: Object.assign({
+                        beginAtZero: true,
+                        grace: "8%"
+                    }, opsiSumbu(9, formatRibu))
+                }
+            }
+        });
+    }
+
+
+    // ========================================
+    // TREN PER JENIS KELAMIN PER FASILITAS
+    // ========================================
+    function buatGrafikTrenFasilitas(filtered) {
+        const canvas = document.getElementById("trendChart");
+        const empty = document.getElementById("trendEmpty");
+
+        const periods = daftarPeriode(filtered);
+        const kategori = adaFasilitas
+            ? [...new Set(filtered.map(d => d.fasilitas))].sort((a, b) => a.localeCompare(b, "id"))
+            : periods.map(p => p.label);
+
+        const kelaminList = [...new Set(filtered.map(d => d.kelamin))]
+            .sort(urutGrafik);
+
+        document.getElementById("judulTren").textContent = adaFasilitas
+            ? "Tren Pasien Berdasarkan Fasilitas (" + rentangPeriode(periods) + ")"
+            : "Tren Pasien Berdasarkan Triwulan";
+
+        const hasData = kategori.length > 0 && filtered.some(d => d.nilai > 0);
+
+        canvas.style.display = hasData ? "block" : "none";
+        empty.style.display = hasData ? "none" : "block";
+
+        if (trendChart) {
+            trendChart.destroy();
+            trendChart = null;
+        }
+
+        if (!hasData) return;
+
+        const datasets = kelaminList.map((kelamin, i) => {
+            const warna = warnaDari(WARNA_GARIS, kelamin, i);
+
+            return {
+                label: kelamin,
+                data: kategori.map(c =>
+                    jumlahDi(filtered, d =>
+                        (adaFasilitas ? d.fasilitas === c : d.periodeLabel === c) &&
+                        d.kelamin === kelamin
+                    )
+                ),
+                borderColor: warna,
+                backgroundColor: warna,
+                pointBackgroundColor: warna,
+                pointRadius: 3,
+                borderWidth: 2,
+                tension: 0
+            };
+        });
+
+        const skala = {
+            x: {
+                offset: true,
+                ticks: {
+                    color: "white",
+                    font: { size: 9 },
+                    maxRotation: 0,
+                    autoSkip: false
+                },
+                grid: { color: "rgba(255,255,255,0.25)" }
+            },
+            y: Object.assign({
+                position: "left",
+                beginAtZero: true,
+                grace: "12%",
+                title: {
+                    display: true,
+                    text: "Jumlah Pasien",
+                    color: "white",
+                    font: { size: 10 }
+                }
+            }, opsiSumbu(10, formatRibu))
+        };
+
+        trendChart = new Chart(canvas, {
+            type: "line",
+            data: {
+                labels: kategori.map(c => bungkus(c, 14)),
+                datasets: datasets
+            },
+            plugins: [angkaTitik, jarakLegenda],
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { top: 4, right: 12 } },
+                plugins: {
+                    legend: legendaGrafik(),
+                    tooltip: {
+                        callbacks: {
+                            title: items => kategori[items[0].dataIndex],
+                            label: ctx =>
+                                ctx.dataset.label + ": " + formatNumber(ctx.raw)
+                        }
+                    }
+                },
+                scales: skala
+            }
+        });
+    }
+
+
+    // ========================================
+    // RESET FILTER
+    // ========================================
+    function resetFilter() {
+        document.querySelectorAll("#tahunList input[type='checkbox']").forEach(input => {
+            input.checked = (input.value === defaultTahun);
+        });
+
+        document.querySelectorAll("#triwulanList input[type='checkbox'], #fasilitasList input[type='checkbox'], #kelaminList input[type='checkbox']").forEach(input => {
+            input.checked = true;
+        });
+
+        document.querySelectorAll(".search-box").forEach(input => {
+            input.value = "";
+        });
+
+        document.querySelectorAll(".filter-option").forEach(option => {
+            option.style.display = "flex";
+        });
+
+        updateDashboard();
+    }
+
+
+    // ========================================
+    // TABEL REKAP: FASILITAS, KOLOM PER (TAHUN - TRIWULAN)
+    // ========================================
+    // Menggabungkan periode yang tahunnya sama (periods sudah urut per tahun)
+    function kelompokTahun(periods) {
+        const grup = [];
+        periods.forEach(p => {
+            const akhir = grup[grup.length - 1];
+            if (akhir && akhir.tahun === p.tahun) akhir.jumlah++;
+            else grup.push({ tahun: p.tahun, jumlah: 1 });
+        });
+        return grup;
+    }
+
+    // Header tabel: Tahun (memanjang), Triwulan, lalu subkolom (kalau ada).
+    // Mengembalikan sel-sel header Triwulan.
+    function buatHeaderPeriode(thead, labels, periods, subs) {
+        const lebar = subs ? subs.length : 1;
+        const buatTh = (tr, teks, colSpan, kelas) => {
+            const th = document.createElement("th");
+            th.textContent = teks;
+            th.colSpan = colSpan || 1;
+            if (kelas) th.className = kelas;
+            th.style.setProperty("text-align", "center", "important");
+            tr.appendChild(th);
+            return th;
+        };
+        const tambahBaris = () => thead.appendChild(document.createElement("tr"));
+
+        const barisTahun = tambahBaris();
+        labels.forEach(([teks, kelas]) => {
+            const th = buatTh(barisTahun, teks, 1, kelas);
+            th.rowSpan = subs ? 3 : 2;
+            th.style.setProperty("text-align", "left", "important");
+            th.style.setProperty("vertical-align", "middle", "important");
+        });
+        kelompokTahun(periods).forEach(g => buatTh(barisTahun, g.tahun, g.jumlah * lebar, "grp"));
+
+        const barisTw = tambahBaris();
+        const selTw = periods.map(p => buatTh(barisTw, labelTw(p.tw), lebar, subs ? "grp" : ""));
+
+        if (subs) {
+            const barisSub = tambahBaris();
+            periods.forEach(() => {
+                subs.forEach((nama, i) => buatTh(barisSub, nama, 1, i === 0 ? "grp" : ""));
+            });
+        }
+        return selTw;
+    }
+
+    // Susunan header yang sama untuk file Excel
+    function headerExcel(labels, periods, subs) {
+        const lebar = subs ? subs.length : 1;
+        const tinggi = subs ? 3 : 2;
+        const baris = Array.from({ length: tinggi }, () => []);
+        const merges = [];
+        const gabung = (r1, c1, r2, c2) => {
+            if (r2 > r1 || c2 > c1) merges.push({ s: { r: r1, c: c1 }, e: { r: r2, c: c2 } });
+        };
+
+        labels.forEach((teks, c) => {
+            baris.forEach((b, r) => b.push(r === 0 ? teks : ""));
+            gabung(0, c, tinggi - 1, c);
+        });
+
+        periods.forEach((p, i) => {
+            const tahunBaru = i === 0 || periods[i - 1].tahun !== p.tahun;
+            const awal = baris[0].length;
+            for (let k = 0; k < lebar; k++) {
+                baris[0].push(k === 0 && tahunBaru ? p.tahun : "");
+                baris[1].push(k === 0 ? labelTw(p.tw) : "");
+                if (subs) baris[2].push(subs[k]);
+            }
+            gabung(1, awal, 1, awal + lebar - 1);
+        });
+
+        let kolom = labels.length;
+        kelompokTahun(periods).forEach(g => {
+            gabung(0, kolom, 0, kolom + g.jumlah * lebar - 1);
+            kolom += g.jumlah * lebar;
+        });
+
+        return { baris, merges };
+    }
+
+    function buatTabelRekap(filtered) {
+        const thead = document.getElementById("rekapHead");
+        const tbody = document.getElementById("rekapBody");
+        const tfoot = document.getElementById("rekapFoot");
+        const empty = document.getElementById("tableEmpty");
+
+        thead.innerHTML = "";
+        tbody.innerHTML = "";
+        tfoot.innerHTML = "";
+
+        rekapTerakhir = null;
+
+        const periods = daftarPeriode(filtered);
+
+        const fasList = [...new Set(filtered.map(d => d.fasilitas))]
+            .sort((a, b) => a.localeCompare(b, "id"));
+
+        const kelaminList = [...new Set(filtered.map(d => d.kelamin))]
+            .sort(urutKelamin);
+
+        const subs = kelaminList.concat(["Jumlah"]);
+
+        document.getElementById("infoKolom").textContent =
+            "Tahun - Triwulan / " + subs.join(" / ");
+
+        document.getElementById("tableRecordCount").textContent = adaFasilitas
+            ? fasList.length + " Fasilitas"
+            : "Semua data";
+
+        if (periods.length === 0 || fasList.length === 0) {
+            empty.style.display = "block";
+            return;
+        }
+
+        empty.style.display = "none";
+
+        const grouped = {};
+
+        filtered.forEach(d => {
+            if (!grouped[d.fasilitas]) grouped[d.fasilitas] = {};
+            if (!grouped[d.fasilitas][d.periodeKey]) grouped[d.fasilitas][d.periodeKey] = {};
+
+            grouped[d.fasilitas][d.periodeKey][d.kelamin] =
+                (grouped[d.fasilitas][d.periodeKey][d.kelamin] || 0) + d.nilai;
+        });
+
+        function ambil(fas, periodeKey, sub) {
+            const dataPeriode = (grouped[fas] && grouped[fas][periodeKey]) || {};
+
+            if (sub === "Jumlah") {
+                return kelaminList.reduce((s, k) => s + (dataPeriode[k] || 0), 0);
+            }
+
+            return dataPeriode[sub] || 0;
+        }
+
+        // ----- Header: Tahun, Triwulan, Jenis Kelamin -----
+        buatHeaderPeriode(thead, [[adaFasilitas ? "Fasilitas" : "Data"]], periods, subs);
+
+        // ----- Baris tabel -----
+        function tambahSel(tr, teks) {
+            const td = document.createElement("td");
+            td.textContent = teks;
+            tr.appendChild(td);
+            return td;
+        }
+
+        fasList.forEach(fas => {
+            const tr = document.createElement("tr");
+
+            tambahSel(tr, fas || "Semua data");
+
+            periods.forEach(p => {
+                subs.forEach(sub => {
+                    tambahSel(tr, formatNumber(ambil(fas, p.key, sub)));
+                });
+            });
+
+            tbody.appendChild(tr);
+        });
+
+        // ----- Baris total -----
+        const trTotal = document.createElement("tr");
+
+        tambahSel(trTotal, "Total keseluruhan");
+
+        periods.forEach(p => {
+            subs.forEach(sub => {
+                const total = fasList.reduce((s, fas) => s + ambil(fas, p.key, sub), 0);
+                tambahSel(trTotal, formatNumber(total));
+            });
+        });
+
+        tfoot.appendChild(trTotal);
+
+        rekapTerakhir = { periods, fasList, subs, ambil };
+    }
+
+
+    // ========================================
+    // DOWNLOAD EXCEL (DATA SESUAI FILTER)
+    // ========================================
+    function downloadExcel() {
+        if (window.CAN_DOWNLOAD === false) {
+            alert("Akun Anda tidak memiliki izin untuk mengunduh data.");
+            return;
+        }
+
+        if (typeof XLSX === "undefined") {
+            alert(
+                "Library Excel gagal dimuat. " +
+                "Periksa koneksi internet lalu muat ulang halaman."
+            );
+            return;
+        }
+
+        if (!rekapTerakhir || !rekapTerakhir.periods.length) {
+            alert("Tidak ada data untuk diunduh dengan filter saat ini.");
+            return;
+        }
+
+        const { periods, fasList, subs, ambil } = rekapTerakhir;
+
+        const n = subs.length;
+
+        const header = headerExcel([adaFasilitas ? "Fasilitas" : "Data"], periods, subs);
+        const aoa = header.baris.slice();
+
+        fasList.forEach(fas => {
+            const baris = [fas || "Semua data"];
+
+            periods.forEach(p => {
+                subs.forEach(sub => baris.push(ambil(fas, p.key, sub)));
+            });
+
+            aoa.push(baris);
+        });
+
+        const barisTotal = ["Total keseluruhan"];
+
+        periods.forEach(p => {
+            subs.forEach(sub => {
+                barisTotal.push(
+                    fasList.reduce((s, fas) => s + ambil(fas, p.key, sub), 0)
+                );
+            });
+        });
+
+        aoa.push(barisTotal);
+
+        const ws1 = XLSX.utils.aoa_to_sheet(aoa);
+
+        ws1["!merges"] = header.merges;
+        ws1["!cols"] = [{ wch: 40 }].concat(
+            periods.flatMap(() => subs.map(() => ({ wch: 13 })))
+        );
+
+        const aoa2 = [adaFasilitas
+            ? ["Tahun", "Triwulan", "Fasilitas", "Jenis Kelamin", "Jumlah Pasien"]
+            : ["Tahun", "Triwulan", "Jenis Kelamin", "Jumlah Pasien"]
+        ].concat(
+            lastFiltered.map(d => adaFasilitas
+                ? [d.tahun, d.tw, d.fasilitas, d.kelamin, d.nilai]
+                : [d.tahun, d.tw, d.kelamin, d.nilai]
+            )
+        );
+
+        const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+
+        ws2["!cols"] = adaFasilitas
+            ? [{ wch: 10 }, { wch: 12 }, { wch: 40 }, { wch: 20 }, { wch: 16 }]
+            : [{ wch: 10 }, { wch: 12 }, { wch: 20 }, { wch: 16 }];
+
+        const wb = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(wb, ws1, "Rekap per Fasilitas TW");
+        XLSX.utils.book_append_sheet(wb, ws2, "Data Terfilter");
+
+        const rentang = rentangPeriode(periods).replace(/\s+/g, "_") || "Semua";
+
+        XLSX.writeFile(
+            wb, "Rekap_Rehabilitasi_Jenis_Kelamin_TW_" + rentang + ".xlsx"
+        );
+    }
+
+
+    // ========================================
+    // JALANKAN DASHBOARD
+    // ========================================
+    createOptions("tahunList", tahunValues);
+    createOptions("triwulanList", twValues);
+    createOptions("kelaminList", kelaminValues);
+
+    if (adaFasilitas) createOptions("fasilitasList", fasilitasValues);
+
+    updateDashboard();
+
+</script>
+
+<script>
+// Header rekap 3 baris tetap diam saat di-scroll: tiap baris ditempel di bawah baris sebelumnya
+(function () {
+    const table = document.querySelector("#rekapTable");
+    if (!table) return;
+
+    function aturHeader() {
+        let atas = 0;
+        table.querySelectorAll("thead tr").forEach((tr, baris) => {
+            tr.querySelectorAll("th").forEach(th => {
+                th.style.setProperty("position", "sticky", "important");
+                th.style.setProperty("top", atas + "px", "important");
+                th.style.zIndex = th.rowSpan > 1 ? "6" : "5";
+                // di baris 2 dan 3 tidak ada kolom label, jadi jangan menempel di kiri
+                if (baris > 0) th.style.setProperty("left", "auto", "important");
+            });
+            atas += tr.getBoundingClientRect().height;
+        });
+    }
+
+    new MutationObserver(aturHeader).observe(table, { childList: true, subtree: true });
+    if (window.ResizeObserver) new ResizeObserver(aturHeader).observe(table);
+    aturHeader();
+})();
+</script>
+
+</body>
+</html>

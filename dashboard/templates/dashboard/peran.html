@@ -1,0 +1,1056 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Bidang Pemberantasan - Tersangka Berdasarkan Kategori Peran</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- Memakai CSS yang sama dengan dashboard Tersangka Berdasarkan Jenis -->
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/peran.css' %}">
+
+    {% include 'dashboard/_head_theme.html' %}
+</head>
+
+<body class="app-body role-{{ role }}">
+{% include 'dashboard/_sidebar.html' %}
+
+<div class="dashboard">
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <h1>TERSANGKA BERDASARKAN PERAN</h1>
+
+        <h2>Badan Narkotika Nasional Republik Indonesia</h2>
+
+        <img src="{% static 'dashboard/images/logo-bnn.png' %}"
+             class="logo"
+             alt="Logo BNN">
+
+    </header>
+
+
+    <!-- NAVIGASI -->
+
+    <div class="navigation">
+
+        <div class="page-label">
+            BIDANG PEMBERANTASAN — Tersangka > Peran
+        </div>
+
+        <div class="nav-buttons">
+
+            <button class="btn-home"
+                    onclick="location.href='/'">
+                Halaman Utama
+            </button>
+
+            {% if nav_id %}
+            <div class="nav-menu" id="navMenu">
+
+                <button type="button" class="btn-menu" id="navMenuBtn"
+                        aria-haspopup="true" aria-expanded="false"
+                        onclick="toggleNavMenu(event)">
+                    Dashboard Lainnya <span>▼</span>
+                </button>
+
+                <div class="nav-menu-list" id="navMenuList" role="menu">
+                    <a href="{% url 'tersangka' nav_id %}" role="menuitem">Per Provinsi</a>
+                    <a href="{% url 'tersangka_jenis' nav_id %}" role="menuitem">Jenis Narkoba</a>
+                    <a href="{% url 'jenis_kelamin' nav_id %}" role="menuitem">Jenis Kelamin</a>
+                    <a href="{% url 'kewarganegaraan' nav_id %}" role="menuitem">Kewarganegaraan</a>
+                    <a href="{% url 'tingkat_pendidikan' nav_id %}" role="menuitem">Pendidikan</a>
+                    <a href="{% url 'kelompok_umur' nav_id %}" role="menuitem">Kelompok Usia</a>
+                    <a href="{% url 'pekerjaan' nav_id %}" role="menuitem">Pekerjaan</a>
+                    <a href="{% url 'peran' nav_id %}" role="menuitem">Peran/Jenis Kasus</a>
+                </div>
+
+            </div>
+            {% endif %}
+            
+            <button class="btn-reset"
+                    onclick="resetFilter()">
+                Reset Filter
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- PESAN JIKA KOLOM TIDAK DITEMUKAN -->
+
+    <div class="empty-message" id="errorBanner" style="display:none"></div>
+
+
+    <!-- SLICER -->
+
+    <div class="filter-container">
+
+        <!-- TAHUN -->
+
+        <div class="filter-box">
+
+            <button class="filter-button"
+                    onclick="toggleDropdown('tahunDropdown')">
+
+                <span id="tahunBtnText" data-nama="Tahun">Tahun</span>
+                <span class="caret"></span>
+
+            </button>
+
+            <div class="dropdown" id="tahunDropdown">
+
+                <div class="dropdown-header">
+                    <span>Tahun (Filter)</span>
+                    <span id="tahunCount">0</span>
+                </div>
+
+                <input type="text"
+                       class="search-box"
+                       placeholder="⌕ Ketik untuk menelusuri"
+                       oninput="searchOptions('tahunList', this.value)">
+
+                <div class="dropdown-list" id="tahunList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="tahunSelected">0 dipilih</span>
+                    <button type="button" onclick="toggleSelectAll('tahunList')">Pilih semua</button>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- KLASIFIKASI -->
+
+        <div class="filter-box">
+
+            <button class="filter-button"
+                    onclick="toggleDropdown('klasifikasiDropdown')">
+
+                <span id="klasifikasiBtnText" data-nama="Peran">Peran</span>
+                <span class="caret"></span>
+
+            </button>
+
+            <div class="dropdown" id="klasifikasiDropdown">
+
+                <div class="dropdown-header">
+                    <span>Peran (Filter)</span>
+                    <span id="klasifikasiCount">0</span>
+                </div>
+
+                <input type="text"
+                       class="search-box"
+                       placeholder="⌕ Ketik untuk menelusuri"
+                       oninput="searchOptions('klasifikasiList', this.value)">
+
+                <div class="dropdown-list" id="klasifikasiList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="klasifikasiSelected">0 dipilih</span>
+                    <button type="button" onclick="toggleSelectAll('klasifikasiList')">Pilih semua</button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- STATISTIK TERSANGKA -->
+
+    <section class="statistics">
+
+        <div class="stat-card">
+            <p>JUMLAH TERSANGKA</p>
+            <h2 id="totalTersangka">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>JUMLAH TERSANGKA BNN</p>
+            <h2 id="totalBnn">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>JUMLAH TERSANGKA POLRI</p>
+            <h2 id="totalPolri">0</h2>
+        </div>
+
+        <div class="stat-card" style="display: none;">
+            <p>JUMLAH KLASIFIKASI</p>
+            <h2 id="jumlahKlasifikasi">0</h2>
+        </div>
+
+    </section>
+
+
+    <!-- TREN PER PERAN (satu grafik garis, lebar penuh) -->
+
+    <style>
+        .tren-head {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;   /* kiri kosong | judul di tengah | tombol di kanan */
+            align-items: center;
+            gap: 12px;
+        }
+        .tren-head .dual-title { grid-column: 2; text-align: center; margin-left: 0; margin-right: 0; }
+        .skala-group { grid-column: 3; justify-self: end; display: flex; gap: 6px; }
+        @media (max-width: 700px) {
+            .tren-head { grid-template-columns: 1fr; }
+            .tren-head .dual-title, .skala-group { grid-column: 1; justify-self: center; }
+        }
+        .btn-skala {
+            background: transparent; color: #ffffff; cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.35); border-radius: 999px;
+            padding: 4px 12px; font: inherit; font-size: 12px;
+        }
+        .btn-skala.aktif { background: #4385e8; border-color: #4385e8; }
+    </style>
+
+    <section class="dual-row" style="display:block;">
+
+        <div class="dual-card" style="width:100%; max-width:none; grid-column:1 / -1;">
+            <div class="tren-head">
+                <h3 class="dual-title" id="trenTitle">Tren Berdasarkan Peran</h3>
+                <div class="skala-group" title="Skala log membuat peran dengan jumlah kecil tetap terlihat">
+                    <button type="button" class="btn-skala aktif" data-skala="linear"
+                            onclick="gantiSkala('linear')">Skala biasa</button>
+                    <button type="button" class="btn-skala" data-skala="logarithmic"
+                            onclick="gantiSkala('logarithmic')">Skala log</button>
+                </div>
+            </div>
+            <div class="dual-box" style="height:460px;">
+                <canvas id="trenChart"></canvas>
+            </div>
+            <div class="empty-message" id="trenEmpty" style="display:none">
+                Tidak ada data untuk filter yang dipilih.
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- TABEL REKAP -->
+
+    <section class="rekap-section">
+
+        <div class="rekap-header">
+            <h3 class="rekap-title">
+                Tabel Rekap Tersangka Berdasarkan Peran
+            </h3>
+            <button type="button" class="btn-excel" onclick="downloadExcel()">
+                ⬇ Download Excel
+            </button>
+        </div>
+
+        <div class="rekap-frame">
+
+            <div class="rekap-pivot-label">Tahun / BNN / POLRI / JUMLAH</div>
+
+            <div class="rekap-wrap" id="rekapWrap">
+                <table class="rekap-table" id="rekapTable"></table>
+            </div>
+
+            <div class="empty-message" id="rekapEmpty" style="display:none">
+                Tidak ada data untuk filter yang dipilih.
+            </div>
+
+        </div>
+
+    </section>
+
+
+{{ dataset.rows|json_script:"dataset-rows" }}
+{{ dataset.headers|json_script:"dataset-headers" }}
+
+
+<script>
+// =====================================================
+// MEMBACA DATASET DARI DJANGO
+// =====================================================
+const rowsElement = document.getElementById("dataset-rows");
+const headersElement = document.getElementById("dataset-headers");
+
+const rows = rowsElement ? JSON.parse(rowsElement.textContent || "[]") : [];
+const headers = headersElement ? JSON.parse(headersElement.textContent || "[]") : [];
+
+// Font & warna teks default semua grafik: font mengikuti halaman (sama dengan dashboard Jenis)
+if (typeof Chart !== "undefined") {
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily || "sans-serif";
+    Chart.defaults.color = "#ffffff";
+}
+
+// =====================================================
+// FUNGSI BANTU
+// =====================================================
+function cleanText(value) { return String(value ?? "").trim(); }
+
+function toNumber(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+    if (value === null || value === undefined || value === "") return 0;
+    let text = String(value).trim();
+    if (text.includes(",") && text.includes(".")) {
+        text = text.replace(/\./g, "").replace(",", ".");
+    } else if (text.includes(",")) {
+        text = text.replace(",", ".");
+    }
+    text = text.replace(/[^\d.-]/g, "");
+    const result = Number(text);
+    return Number.isFinite(result) ? result : 0;
+}
+
+function formatNumber(value) {
+    return Number(value || 0).toLocaleString("id-ID");
+}
+
+// 264700 -> "264,7 rb"  |  530 -> "530"
+function formatCompact(value) {
+    const n = Number(value || 0);
+    if (n >= 1e6) return (n / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " jt";
+    if (n >= 1e3) return (n / 1e3).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " rb";
+    return n.toLocaleString("id-ID");
+}
+
+function escapeHtml(text) {
+    return String(text ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+}
+
+const sortId = (a, b) => String(a).localeCompare(String(b), "id", { numeric: true });
+
+function isTextColumn(header) {
+    const values = rows.map(r => cleanText(r[header])).filter(Boolean);
+    if (!values.length) return false;
+    const text = values.filter(v => !/^[\d.,\s-]+$/.test(v)).length;
+    return text > values.length / 2;
+}
+
+function showMessage(message) {
+    const banner = document.getElementById("errorBanner");
+    banner.textContent = message;
+    banner.style.display = "block";
+}
+
+// =====================================================
+// MENDETEKSI KOLOM
+// =====================================================
+const lower = h => String(h).trim().toLowerCase();
+
+const tahunColumn = headers.find(h => lower(h) === "tahun");
+const polriColumn = headers.find(h => lower(h).includes("polri"));
+const bnnColumn = headers.find(h => lower(h).includes("bnn"));
+
+const adaPolriBnn = Boolean(polriColumn || bnnColumn);
+
+// Sheet ini bisa punya dua kolom teks bertingkat:
+//   Kategori     (induk, mis. "Peran", "Tingkat Pendidikan") -> sedikit nilai unik
+//   Klasifikasi  (rincian, mis. "Distribusi", "SLTA")        -> banyak nilai unik
+// Dashboard memakai kolom RINCIAN (nilai unik terbanyak). Bila kolom induk yang dipakai,
+// semua kategori bernilai sama per tahun karena tiap kategori membagi tersangka yang sama.
+function jumlahUnik(header) {
+    return new Set(rows.map(r => cleanText(r[header])).filter(Boolean)).size;
+}
+
+const levelColumn = headers.find(h => lower(h) === "level");
+
+// kolom nomor / kode / urutan bukan kolom klasifikasi
+const kolomBantu = h => /^(no|nomor|kode|urutan|order|level)\b/.test(lower(h));
+
+const kolomTeks = headers.filter(h =>
+    h !== tahunColumn && h !== polriColumn && h !== bnnColumn &&
+    h !== levelColumn && !kolomBantu(h) && isTextColumn(h)
+);
+
+function cariKolomKlasifikasi() {
+    return kolomTeks.slice().sort((a, b) => jumlahUnik(b) - jumlahUnik(a))[0];
+}
+
+const klasifikasiColumn = cariKolomKlasifikasi();
+
+// Kolom JUMLAH (bukan klasifikasi, POLRI, atau BNN)
+const totalColumn = headers.find(h =>
+    h !== klasifikasiColumn && h !== polriColumn && h !== bnnColumn &&
+    ["jumlah", "total", "tersangka"].some(k => lower(h).includes(k))
+);
+
+// =====================================================
+// MENYERAGAMKAN DATA -> {tahun, klasifikasi, polri, bnn, total}
+// =====================================================
+const records = [];
+
+// Bila ada kolom Level (Kategori / Item), pakai baris rincian (Item) saja
+// supaya total per kategori tidak ikut terhitung ganda.
+const pakaiItem = Boolean(levelColumn) && rows.some(r => lower(r[levelColumn]) === "item");
+
+if (klasifikasiColumn) {
+    rows.forEach(row => {
+
+        if (pakaiItem && lower(row[levelColumn]) !== "item") return;
+
+        const klasifikasi = cleanText(row[klasifikasiColumn]);
+        if (!klasifikasi) return;
+
+        const polri = polriColumn ? toNumber(row[polriColumn]) : 0;
+        const bnn = bnnColumn ? toNumber(row[bnnColumn]) : 0;
+
+        let total;
+        if (totalColumn) total = toNumber(row[totalColumn]);
+        else if (adaPolriBnn) total = polri + bnn;
+        else total = 1;   // tiap baris dihitung satu tersangka
+
+        records.push({
+            tahun: tahunColumn ? (cleanText(row[tahunColumn]) || "-") : "Semua",
+            klasifikasi, polri, bnn, total
+        });
+    });
+}
+
+const tahunValues = [...new Set(records.map(r => r.tahun))].sort(sortId);
+const klasifikasiValues = [...new Set(records.map(r => r.klasifikasi))].sort(sortId);
+
+// Cek di Console browser (F12) bila grafik terlihat aneh
+console.log("Kolom terbaca:", {
+    tahunColumn, klasifikasiColumn, polriColumn, bnnColumn, totalColumn, levelColumn,
+    kolomTeks, pakaiItem, jumlahKlasifikasi: klasifikasiValues.length
+});
+
+// =====================================================
+// SLICER TAHUN DAN KLASIFIKASI
+// =====================================================
+const prefixSlicer = {
+    tahunList: "tahun",
+    klasifikasiList: "klasifikasi"
+};
+
+// Jumlah baris data (Record Count) per nilai, seperti slicer Looker Studio
+function hitungRecord(field) {
+    const hasil = new Map();
+    records.forEach(r => hasil.set(r[field], (hasil.get(r[field]) || 0) + 1));
+    return hasil;
+}
+
+const recordTahun = hitungRecord("tahun");
+const recordKlasifikasi = hitungRecord("klasifikasi");
+
+// opsi: { count: Map, urut: "count" }
+function createOptions(containerId, values, opsi = {}) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = "";
+
+    const daftar = values.map(value => ({
+        value,
+        label: value,
+        count: opsi.count ? (opsi.count.get(value) || 0) : 0
+    }));
+
+    // urut dari Record Count terbesar
+    if (opsi.urut === "count") {
+        daftar.sort((a, b) =>
+            b.count - a.count ||
+            a.label.localeCompare(b.label, "id", { numeric: true })
+        );
+    }
+
+    daftar.forEach(item => {
+        const option = document.createElement("div");
+        option.className = "filter-option";
+        option.dataset.search = item.label.toLowerCase();
+
+        const left = document.createElement("div");
+        left.className = "option-left";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = item.value;
+        checkbox.checked = true;
+        checkbox.addEventListener("change", updateDashboard);
+
+        const label = document.createElement("span");
+        label.className = "option-label";
+        label.textContent = item.label;
+        label.title = item.label;
+
+        left.append(checkbox, label);
+
+        const count = document.createElement("span");
+        count.className = "option-count";
+        count.textContent = formatNumber(item.count);
+
+        option.append(left, count);
+
+        // seluruh baris bisa diklik, bukan hanya kotak centang
+        option.addEventListener("click", event => {
+            if (event.target === checkbox) return;
+            checkbox.checked = !checkbox.checked;
+            updateDashboard();
+        });
+
+        container.appendChild(option);
+    });
+    updateSelectedCount(containerId);
+}
+
+function getSelected(containerId) {
+    return [...document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)]
+        .map(input => input.value);
+}
+
+function updateSelectedCount(containerId) {
+    const selected = getSelected(containerId);
+    const total = document.querySelectorAll(`#${containerId} input[type="checkbox"]`).length;
+    const prefix = prefixSlicer[containerId];
+
+    // jumlah terpilih di header dan footer: "8 dipilih"
+    const jumlah = document.getElementById(prefix + "Count");
+    if (jumlah) jumlah.textContent = selected.length;
+
+    const dipilih = document.getElementById(prefix + "Selected");
+    if (dipilih) dipilih.textContent = selected.length + " dipilih";
+
+    // teks tombol slicer: "Klasifikasi" atau "Klasifikasi (5)" bila sebagian dipilih
+    const teks = document.getElementById(prefix + "BtnText");
+    if (teks) {
+        const nama = teks.dataset.nama || teks.textContent;
+        teks.textContent = (!total || selected.length === total)
+            ? nama
+            : `${nama} (${selected.length})`;
+    }
+}
+
+function toggleSelectAll(containerId, nilai) {
+    const boxes = [...document.querySelectorAll(`#${containerId} input[type="checkbox"]`)];
+    if (!boxes.length) return;
+    const pilih = typeof nilai === "boolean" ? nilai : !boxes.every(box => box.checked);
+    boxes.forEach(box => { box.checked = pilih; });
+    updateDashboard();
+}
+
+function searchOptions(containerId, keyword) {
+    const kata = keyword.trim().toLowerCase();
+    document.querySelectorAll(`#${containerId} .filter-option`).forEach(option => {
+        option.style.display = (option.dataset.search || "").includes(kata) ? "flex" : "none";
+    });
+}
+
+function toggleDropdown(id) {
+    const dropdown = document.getElementById(id);
+    const wasActive = dropdown.classList.contains("active");
+    document.querySelectorAll(".dropdown").forEach(item => item.classList.remove("active"));
+    if (!wasActive) dropdown.classList.add("active");
+}
+
+document.addEventListener("click", event => {
+    if (!event.target.closest(".filter-box")) {
+        document.querySelectorAll(".dropdown").forEach(item => item.classList.remove("active"));
+    }
+});
+
+function resetFilter() {
+
+    document.querySelectorAll('.dropdown input[type="checkbox"]').forEach(input => {
+        input.checked = true;
+    });
+
+    document.querySelectorAll(".search-box").forEach(input => {
+        input.value = "";
+    });
+
+    document.querySelectorAll(".filter-option").forEach(option => {
+        option.style.display = "flex";
+    });
+
+    updateDashboard();
+}
+
+// =====================================================
+// WARNA (tetap per klasifikasi walau filter berubah)
+// =====================================================
+const PALET = [
+    "#4385e8", "#ed8b35", "#a78bfa", "#a3b84a", "#22b8cf",
+    "#f5c400", "#f06595", "#6c63c7", "#d2a679", "#7ec8e3"
+];
+
+const urutanWarna = Object.entries(
+    records.reduce((acc, r) => {
+        acc[r.klasifikasi] = (acc[r.klasifikasi] || 0) + r.total;
+        return acc;
+    }, {})
+).sort((a, b) => b[1] - a[1]).map(item => item[0]);
+
+function warnaDari(nama) {
+    return PALET[Math.max(0, urutanWarna.indexOf(nama)) % PALET.length];
+}
+
+    // ========================================
+    // MENU DROPDOWN DASHBOARD LAIN
+    // ========================================
+
+    function tutupNavMenu() {
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        if (!menu) return;
+        menu.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleNavMenu(event) {
+        event.stopPropagation();
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        const buka = !menu.classList.contains("open");
+        menu.classList.toggle("open", buka);
+        btn.setAttribute("aria-expanded", buka ? "true" : "false");
+    }
+
+    document.addEventListener("click", function(event) {
+        if (!event.target.closest("#navMenu")) tutupNavMenu();
+    });
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") tutupNavMenu();
+    });
+
+// =====================================================
+// GRAFIK
+// =====================================================
+const charts = {};
+
+function tampilkanKosong(canvasId, emptyId, ada, pesan) {
+    document.getElementById(canvasId).style.display = ada ? "block" : "none";
+    const empty = document.getElementById(emptyId);
+    empty.style.display = ada ? "none" : "block";
+    if (!ada && pesan) empty.textContent = pesan;
+}
+
+function buatGrafik(key, canvasId, emptyId, ada, config) {
+
+    if (charts[key]) { charts[key].destroy(); charts[key] = null; }
+
+    if (typeof Chart === "undefined") {
+        tampilkanKosong(canvasId, emptyId, false,
+            "Library grafik gagal dimuat. Periksa koneksi internet.");
+        return;
+    }
+
+    tampilkanKosong(canvasId, emptyId, ada, "Tidak ada data untuk filter yang dipilih.");
+    if (!ada) return;
+
+    charts[key] = new Chart(document.getElementById(canvasId).getContext("2d"), config);
+}
+
+function kelompokkan(data) {
+    const hasil = {};
+    data.forEach(r => {
+        if (!hasil[r.klasifikasi]) hasil[r.klasifikasi] = { polri: 0, bnn: 0, total: 0 };
+        hasil[r.klasifikasi].polri += r.polri;
+        hasil[r.klasifikasi].bnn += r.bnn;
+        hasil[r.klasifikasi].total += r.total;
+    });
+    return hasil;
+}
+
+// 10 klasifikasi dengan jumlah terbesar
+function top10(data) {
+    return Object.entries(kelompokkan(data))
+        .filter(([, v]) => v.total > 0)
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 10);
+}
+
+// Font grafik untuk teks yang digambar manual
+function fontGrafik(ukuran, tebal) {
+    return `${tebal ? "bold " : ""}${ukuran}px ${Chart.defaults.font.family}`;
+}
+
+// Angka di setiap titik garis; angka yang bertabrakan digeser ke atas
+const labelData = {
+    id: "labelData",
+    afterDatasetsDraw(c) {
+
+        const ctx = c.ctx;
+        const terpakai = [];
+        const tinggi = 13;
+
+        ctx.save();
+        ctx.font = fontGrafik(10, true);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+
+        c.data.labels.forEach((_, i) => {
+            const titik = c.data.datasets
+                .map((ds, di) => ({ v: ds.data[i], el: c.getDatasetMeta(di).data[i], tampil: c.isDatasetVisible(di) }))
+                .filter(t => t.tampil && t.v && t.el)
+                .sort((a, b) => b.el.y - a.el.y);   // mulai dari titik paling bawah
+
+            titik.forEach(({ v, el }) => {
+                const teks = formatCompact(v);
+                const setengah = ctx.measureText(teks).width / 2 + 2;
+                const kiri = el.x - setengah;
+                const kanan = el.x + setengah;
+                let y = el.y - 6;
+                let tabrak;
+
+                while ((tabrak = terpakai.find(k =>
+                    kiri < k.kanan && kanan > k.kiri && Math.abs(y - k.y) < tinggi))) {
+                    y = tabrak.y - tinggi;
+                }
+
+                terpakai.push({ kiri, kanan, y });
+                ctx.fillStyle = "#ffffff";
+                ctx.fillText(teks, el.x, y);
+            });
+        });
+
+        ctx.restore();
+    }
+};
+
+// Skala sumbu Y: "linear" (biasa) atau "logarithmic" (supaya peran bernilai kecil tetap terlihat)
+let skalaTren = "linear";
+
+function gantiSkala(skala) {
+    skalaTren = skala;
+    document.querySelectorAll(".btn-skala").forEach(btn => {
+        btn.classList.toggle("aktif", btn.dataset.skala === skala);
+    });
+    updateDashboard();
+}
+
+// ----- Tren per tahun: SEMUA peran berupa garis, angka di setiap titik -----
+function grafikTren(data) {
+
+    // semua peran (bukan hanya 10 teratas), urut dari terbesar
+    const semua = Object.entries(kelompokkan(data))
+        .filter(([, v]) => v.total > 0)
+        .sort((a, b) => b[1].total - a[1].total);
+    const years = [...new Set(data.map(r => r.tahun))].sort(sortId);
+    const log = skalaTren === "logarithmic";
+
+    // judul mengikuti tahun yang dipilih, mis. "Tren per Peran 2018-2025"
+    const judul = document.getElementById("trenTitle");
+    if (judul) {
+        judul.textContent = years.length
+            ? "Tren Berdasarkan Peran " + (years.length > 1 ? `${years[0]}-${years[years.length - 1]}` : years[0])
+            : "Tren Berdasarkan Peran";
+    }
+
+    const nilai = {};
+    data.forEach(r => {
+        if (!nilai[r.klasifikasi]) nilai[r.klasifikasi] = {};
+        nilai[r.klasifikasi][r.tahun] = (nilai[r.klasifikasi][r.tahun] || 0) + r.total;
+    });
+
+    const datasets = semua.map(([nama], i) => {
+        const warna = warnaDari(nama);
+        return {
+            type: "line",
+            label: nama,
+            // skala log tidak bisa menampilkan 0, jadi 0 dikosongkan
+            data: years.map(y => {
+                const v = (nilai[nama] || {})[y] || 0;
+                return log && !v ? null : v;
+            }),
+            borderColor: warna,
+            backgroundColor: warna,
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            cubicInterpolationMode: "monotone",
+            order: i
+        };
+    });
+
+    buatGrafik("tren", "trenChart", "trenEmpty", semua.length > 0, {
+        type: "line",
+        data: { labels: years, datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 10, right: 16 } },
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+                legend: {
+                    position: "top",
+                    labels: {
+                        color: "#ffffff",
+                        boxWidth: 30,
+                        boxHeight: 14,
+                        padding: 14,
+                        font: { size: 12, weight: "bold" }
+                    }
+                },
+                tooltip: {
+                    itemSort: (a, b) => (b.raw || 0) - (a.raw || 0),
+                    callbacks: {
+                        label: item => `${item.dataset.label}: ${formatNumber(item.raw)}`
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    offset: true,
+                    ticks: { color: "#ffffff", font: { size: 11, weight: "bold" } },
+                    grid: { color: "rgba(255,255,255,0.12)" }
+                },
+                y: log
+                    ? {
+                        type: "logarithmic",
+                        title: { display: true, text: "JUMLAH (SKALA LOG)", color: "#ffffff", font: { size: 10 } },
+                        ticks: {
+                            color: "#ffffff",
+                            font: { size: 10 },
+                            // hanya tampilkan 1, 10, 100, 1 rb, 10 rb, ...
+                            callback: v => /^1(0*)$/.test(String(v)) ? formatCompact(v) : ""
+                        },
+                        grid: { color: "rgba(255,255,255,0.18)" }
+                    }
+                    : {
+                        beginAtZero: true,
+                        grace: "12%",
+                        title: { display: true, text: "JUMLAH", color: "#ffffff", font: { size: 10 } },
+                        ticks: { color: "#ffffff", callback: v => formatCompact(v), font: { size: 10 } },
+                        grid: { color: "rgba(255,255,255,0.18)" }
+                    }
+            }
+        },
+        plugins: [labelData]
+    });
+}
+
+// =====================================================
+// TABEL REKAP (klasifikasi x tahun; BNN / POLRI / JUMLAH) + DOWNLOAD EXCEL
+// =====================================================
+let rekapTerakhir = null;
+
+function hitungRekap(data) {
+
+    const years = [...new Set(data.map(r => r.tahun))].sort(sortId);
+    const perKlas = {};
+
+    data.forEach(r => {
+        if (!perKlas[r.klasifikasi]) perKlas[r.klasifikasi] = { jumlah: 0 };
+        const k = perKlas[r.klasifikasi];
+        if (!k[r.tahun]) k[r.tahun] = { bnn: 0, polri: 0, total: 0 };
+        k[r.tahun].bnn += r.bnn;
+        k[r.tahun].polri += r.polri;
+        k[r.tahun].total += r.total;
+        k.jumlah += r.total;
+    });
+
+    const daftar = Object.keys(perKlas).sort((a, b) => perKlas[b].jumlah - perKlas[a].jumlah);
+
+    const totals = {};
+    years.forEach(y => { totals[y] = { bnn: 0, polri: 0, total: 0 }; });
+
+    daftar.forEach(k => {
+        years.forEach(y => {
+            const cell = perKlas[k][y];
+            if (!cell) return;
+            totals[y].bnn += cell.bnn;
+            totals[y].polri += cell.polri;
+            totals[y].total += cell.total;
+        });
+    });
+
+    return { years, daftar, perKlas, totals, data };
+}
+
+function buatTabelRekap(data) {
+
+    const table = document.getElementById("rekapTable");
+    const wrap = document.getElementById("rekapWrap");
+    const empty = document.getElementById("rekapEmpty");
+
+    rekapTerakhir = hitungRekap(data);
+    const { years, daftar, perKlas, totals } = rekapTerakhir;
+
+    if (!daftar.length) {
+        table.innerHTML = "";
+        wrap.style.display = "none";
+        empty.style.display = "block";
+        return;
+    }
+
+    wrap.style.display = "block";
+    empty.style.display = "none";
+
+    const lebar = adaPolriBnn ? 3 : 1;
+
+    // Header: baris 1 = tahun, baris 2 = BNN / POLRI / JUMLAH
+    let html = "<thead><tr><th class=\"c1\"></th>";
+    years.forEach(y => { html += `<th class="yr" colspan="${lebar}">${escapeHtml(y)}</th>`; });
+    html += "</tr><tr><th class=\"c1\">Peran</th>";
+    years.forEach(() => {
+        html += adaPolriBnn
+            ? "<th class=\"met yr\">BNN</th><th class=\"met\">POLRI</th><th class=\"met\">JUMLAH</th>"
+            : "<th class=\"met yr\">JUMLAH</th>";
+    });
+    html += "</tr></thead>";
+
+    html += "<tbody>";
+    daftar.forEach((nama, index) => {
+        html += `<tr${index % 2 === 0 ? ' class="alt"' : ""}>`;
+        html += `<td class="c1" title="${escapeHtml(nama)}">${escapeHtml(nama)}</td>`;
+        years.forEach(y => {
+            const cell = perKlas[nama][y];
+            if (adaPolriBnn) {
+                html += `<td class="num">${cell ? formatNumber(cell.bnn) : "-"}</td>`;
+                html += `<td class="num">${cell ? formatNumber(cell.polri) : "-"}</td>`;
+                html += `<td class="num">${cell ? formatNumber(cell.total) : "-"}</td>`;
+            } else {
+                html += `<td class="num">${cell ? formatNumber(cell.total) : "-"}</td>`;
+            }
+        });
+        html += "</tr>";
+    });
+    html += "</tbody>";
+
+    html += "<tfoot><tr><td class=\"c1\">Total keseluruhan</td>";
+    years.forEach(y => {
+        if (adaPolriBnn) {
+            html += `<td class="num">${formatNumber(totals[y].bnn)}</td>`;
+            html += `<td class="num">${formatNumber(totals[y].polri)}</td>`;
+            html += `<td class="num">${formatNumber(totals[y].total)}</td>`;
+        } else {
+            html += `<td class="num">${formatNumber(totals[y].total)}</td>`;
+        }
+    });
+    html += "</tr></tfoot>";
+
+    table.innerHTML = html;
+}
+
+function downloadExcel() {
+
+    if (window.CAN_DOWNLOAD === false) {
+        alert("Akun Anda tidak memiliki izin untuk mengunduh data.");
+        return;
+    }
+
+    if (typeof XLSX === "undefined") {
+        alert("Library Excel gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.");
+        return;
+    }
+
+    if (!rekapTerakhir || !rekapTerakhir.daftar.length) {
+        alert("Tidak ada data untuk diunduh dengan filter saat ini.");
+        return;
+    }
+
+    const { years, daftar, perKlas, totals, data } = rekapTerakhir;
+    const lebar = adaPolriBnn ? 3 : 1;
+
+    // ----- Sheet 1: rekap (sama dengan tabel di layar) -----
+    const header1 = [""];
+    const header2 = ["Peran"];
+    years.forEach(y => {
+        header1.push(y);
+        for (let i = 1; i < lebar; i++) header1.push("");
+        if (adaPolriBnn) header2.push("BNN", "POLRI", "JUMLAH");
+        else header2.push("JUMLAH");
+    });
+
+    const aoa = [header1, header2];
+
+    daftar.forEach(nama => {
+        const line = [nama];
+        years.forEach(y => {
+            const cell = perKlas[nama][y];
+            if (adaPolriBnn) line.push(cell ? cell.bnn : "-", cell ? cell.polri : "-", cell ? cell.total : "-");
+            else line.push(cell ? cell.total : "-");
+        });
+        aoa.push(line);
+    });
+
+    const totalLine = ["Total keseluruhan"];
+    years.forEach(y => {
+        if (adaPolriBnn) totalLine.push(totals[y].bnn, totals[y].polri, totals[y].total);
+        else totalLine.push(totals[y].total);
+    });
+    aoa.push(totalLine);
+
+    const ws1 = XLSX.utils.aoa_to_sheet(aoa);
+    ws1["!merges"] = years.map((y, i) => ({
+        s: { r: 0, c: 1 + i * lebar },
+        e: { r: 0, c: lebar + i * lebar }
+    }));
+    ws1["!cols"] = [{ wch: 30 }].concat(
+        years.flatMap(() => Array.from({ length: lebar }, () => ({ wch: 10 })))
+    );
+
+    // ----- Sheet 2: data mentah yang sudah terfilter -----
+    const aoa2 = [["Tahun", "Klasifikasi", "BNN", "POLRI", "JUMLAH"]].concat(
+        data.map(r => [r.tahun, r.klasifikasi, r.bnn, r.polri, r.total])
+    );
+    const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+    ws2["!cols"] = [{ wch: 10 }, { wch: 30 }, { wch: 10 }, { wch: 10 }, { wch: 12 }];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws1, "Rekap per Kategori");
+    XLSX.utils.book_append_sheet(wb, ws2, "Data Terfilter");
+
+    const rentang = years.length > 1
+        ? `${years[0]}-${years[years.length - 1]}`
+        : (years[0] || "Semua");
+    XLSX.writeFile(wb, `Rekap_Tersangka_per_Kategori_${rentang}.xlsx`);
+}
+
+// =====================================================
+// MEMPERBARUI DASHBOARD
+// =====================================================
+function updateDashboard() {
+
+    updateSelectedCount("tahunList");
+    updateSelectedCount("klasifikasiList");
+
+    const tahunDipilih = new Set(getSelected("tahunList"));
+    const klasDipilih = new Set(getSelected("klasifikasiList"));
+
+    const data = records.filter(r =>
+        tahunDipilih.has(r.tahun) && klasDipilih.has(r.klasifikasi)
+    );
+
+    const jumlah = field => data.reduce((s, r) => s + r[field], 0);
+
+    document.getElementById("totalTersangka").textContent = formatNumber(jumlah("total"));
+    document.getElementById("totalPolri").textContent = adaPolriBnn ? formatNumber(jumlah("polri")) : "-";
+    document.getElementById("totalBnn").textContent = adaPolriBnn ? formatNumber(jumlah("bnn")) : "-";
+    document.getElementById("jumlahKlasifikasi").textContent =
+        formatNumber(new Set(data.map(r => r.klasifikasi)).size);
+
+    grafikTren(data);
+    buatTabelRekap(data);
+}
+
+// =====================================================
+// INISIALISASI DAN PESAN DIAGNOSTIK
+// =====================================================
+if (!rows.length || !headers.length) {
+    showMessage("Dataset kosong atau belum dikirim dari Django. Periksa view tersangka_kategori.");
+} else if (!records.length) {
+    showMessage(
+        "Kolom Klasifikasi tidak ditemukan. Dataset: {{ dataset.nama_file|escapejs }}. " +
+        "Kolom Excel yang terbaca: " + headers.join(", ")
+    );
+} else {
+    createOptions("tahunList", tahunValues, { count: recordTahun });
+    createOptions("klasifikasiList", klasifikasiValues, { count: recordKlasifikasi, urut: "count" });
+    updateDashboard();
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,17 @@
+{% extends 'accounts/auth_base.html' %}
+
+{% block title %}Masuk{% endblock %}
+{% block heading %}Masuk ke Dashboard{% endblock %}
+
+{% block body %}
+<form method="post" class="auth-form" novalidate>
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+    {% include 'accounts/_form_fields.html' %}
+
+    <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+</form>
+
+<!-- <p class="auth-switch">Belum punya akun? <a href="{% url 'daftar' %}">Minta akses</a></p>
+{% endblock %} -->

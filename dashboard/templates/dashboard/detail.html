@@ -1,0 +1,1937 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Bidang Pemberantasan</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- SheetJS: untuk download Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- CSS Dashboard Pemberantasan -->
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/detail.css' %}">
+
+    <link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  
+    {% include 'dashboard/_head_theme.html' %}
+
+
+    <!-- Tombol "kembali ke tengah" pada peta -->
+    <style>
+        .leaflet-bar a.map-reset-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .leaflet-bar a.map-reset-btn svg {
+            width: 16px;
+            height: 16px;
+            display: block;
+        }
+
+        .leaflet-control.map-legend {
+        zoom: 0.7;
+        }
+    </style>
+</head>
+
+<body class="app-body role-{{ role }}">
+{% include 'dashboard/_sidebar.html' %}
+
+<div class="dashboard">
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <h1>KASUS NARKOBA BERDASARKAN PROVINSI</h1>
+
+        <h2>Badan Narkotika Nasional Republik Indonesia</h2>
+
+        <img
+            src="{% static 'dashboard/images/logo-bnn.png' %}"
+            class="logo"
+            alt="Logo BNN"
+        >
+
+    </header>
+
+
+    <!-- NAVIGASI -->
+
+    <div class="navigation">
+
+        <div class="page-label">
+            BIDANG PEMBERANTASAN — Kasus Narkoba > Provinsi
+        </div>
+
+        <div class="nav-buttons">
+
+            <button class="btn-home" onclick="location.href='/'">
+                Halaman Utama
+            </button>
+
+            {% if nav_id %}
+            <div class="nav-menu" id="navMenu">
+
+                <button type="button" class="btn-menu" id="navMenuBtn"
+                        aria-haspopup="true" aria-expanded="false"
+                        onclick="toggleNavMenu(event)">
+                    Dashboard Lainnya <span>▼</span>
+                </button>
+
+                <div class="nav-menu-list" id="navMenuList" role="menu">
+                    <a href="{% url 'detail' nav_id %}" role="menuitem">Kasus Per Provinsi</a>
+                    <a href="{% url 'jenis_narkoba' nav_id %}" role="menuitem">Kasus Per Jenis Narkoba</a>
+                </div>
+
+            </div>
+            {% endif %}
+
+            <button class="btn-reset" onclick="resetFilter()">
+                Reset Filter
+            </button>
+
+
+        </div>
+
+    </div>
+
+
+
+    <!-- DUA SLICER -->
+
+    <div class="filter-container">
+
+        <!-- SLICER TAHUN -->
+
+        <div class="filter-box">
+
+            <button class="filter-button" onclick="toggleDropdown('tahunDropdown')">
+                <span>Tahun</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="tahunDropdown">
+
+                <div class="dropdown-header">
+                    <span>Tahun (Filter)</span>
+                    <span id="tahunCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('tahunList', this.value)"
+                >
+
+                <div class="dropdown-list" id="tahunList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="tahunSelected">0 dipilih</span>
+                    <button id="tahunToggle"
+                             onclick="toggleSelectAll('tahunList')">
+                    Pilih semua
+                  </button>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SLICER PROVINSI -->
+
+        <div class="filter-box">
+
+            <button class="filter-button" onclick="toggleDropdown('wilayahDropdown')">
+                <span>Wilayah</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="wilayahDropdown">
+
+                <div class="dropdown-header">
+                    <span>Wilayah (Filter)</span>
+                    <span id="wilayahCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('wilayahList', this.value)"
+                >
+
+                <div class="dropdown-list" id="wilayahList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="wilayahSelected">0 dipilih</span>
+                    <button id="wilayahToggle"
+                           onclick="toggleSelectAll('wilayahList')">
+                       Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- STATISTIK -->
+
+    <section class="statistics">
+
+        <div class="stat-card">
+            <p>TOTAL KASUS</p>
+            <h2 id="totalKasus">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>TOTAL KASUS POLRI</p>
+            <h2 id="totalPolri">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>TOTAL KASUS BNN</p>
+            <h2 id="totalBnn">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>JUMLAH WILAYAH</p>
+            <h2 id="totalWilayah">0</h2>
+        </div>
+
+    </section>
+
+
+    <!-- GRAFIK -->
+
+    <section class="chart-section" style="display: none;">
+
+        <h3 class="chart-title">
+            Sebaran Kasus Narkoba Berdasarkan Provinsi
+        </h3>
+
+        <div class="chart-controls">
+
+            <label for="metricSelect">Data:</label>
+
+            <select id="metricSelect"></select>
+
+            <label for="chartType">Grafik:</label>
+
+            <select id="chartType">
+                <option value="bar">Batang</option>
+                <option value="line">Garis</option>
+                <option value="pie">Lingkaran</option>
+            </select>
+
+        </div>
+
+        <div class="chart-wrapper">
+            <canvas id="myChart"></canvas>
+        </div>
+
+        <div class="empty-message" id="emptyMessage" style="display:none">
+            Tidak ada data untuk filter yang dipilih.
+        </div>
+
+    </section>
+
+    <!-- PETA PERSEBARAN KASUS -->
+
+<section class="map-section">
+
+    <div class="map-title">
+        Peta Persebaran Kasus Narkoba Berdasarkan Provinsi
+    </div>
+
+    <div class="map-container">
+        <div id="mapIndonesia"></div>
+    </div>
+
+</section>
+
+
+<!-- GRAFIK TAMBAHAN -->
+<section class="additional-charts">
+
+    <!-- GRAFIK 10 PROVINSI -->
+    <div class="additional-chart-card">
+
+        <h3>10 Provinsi dengan Kasus Terbanyak</h3>
+
+        <div class="additional-chart-wrapper">
+            <canvas id="topProvinceChart"></canvas>
+        </div>
+
+        <div id="topProvinceEmpty" class="chart-empty">
+            Data provinsi belum tersedia.
+        </div>
+
+    </div>
+
+    <!-- GRAFIK TREN POLRI DAN BNN -->
+    <div class="additional-chart-card">
+
+        <h3>Tren Kasus Polri dan BNN </h3>
+
+        <div class="additional-chart-wrapper">
+            <canvas id="trendChart"></canvas>
+        </div>
+
+        <div id="trendEmpty" class="chart-empty">
+            Data tren belum tersedia.
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- TABEL REKAP KASUS NARKOBA -->
+<section class="table-section">
+
+    <h3 class="table-title">
+        Tabel Rekap Kasus Narkoba Berdasarkan Provinsi
+    </h3>
+
+    <div class="table-filter-info">
+        <span>Rekap berdasarkan Tahun / BNN / POLRI / JUMLAH</span>
+        <span id="tableRecordCount">0 Wilayah</span>
+        <button type="button" class="btn-excel" onclick="downloadExcel()">
+            ⬇ Download Excel
+        </button>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="rekap-table" id="rekapTable">
+
+<thead id="rekapHead"></thead>
+
+            <tbody id="rekapBody"></tbody>
+
+            <tfoot id="rekapFoot"></tfoot>
+
+        </table>
+
+    </div>
+
+    <div id="tableEmpty" class="table-empty" style="display:none">
+        Tidak ada data untuk filter yang dipilih.
+    </div>
+
+</section>
+
+</div> <!-- akhir .dashboard -->
+
+<!-- DATA DARI DJANGO -->
+
+{{ dataset.rows|json_script:"dataset-rows" }}
+{{ dataset.headers|json_script:"dataset-headers" }}
+
+
+<script>
+
+    // ========================================
+    // MEMBACA DATA EXCEL DARI DJANGO
+    // ========================================
+
+    const rows = JSON.parse(
+        document.getElementById("dataset-rows").textContent
+    );
+
+    const headers = JSON.parse(
+        document.getElementById("dataset-headers").textContent
+    );
+
+    function findHeader(keyword) {
+        return headers.find(h =>
+            String(h).trim().toLowerCase() === keyword.toLowerCase()
+        );
+    }
+
+    const tahunColumn = findHeader("Tahun");
+    const wilayahColumn = findHeader("Provinsi") || findHeader("Wilayah");
+
+        if (!tahunColumn || !wilayahColumn) {
+        alert(
+            "Kolom Tahun atau Provinsi/Wilayah tidak ditemukan.\n\n" +
+            "Dataset: {{ dataset.nama_file|escapejs }}\n\n" +
+            "Header terbaca:\n" + headers.join(" | ")
+        );
+    }
+
+
+    // ========================================
+    // MEMBACA ANGKA
+    // ========================================
+
+    function toNumber(value) {
+
+        if (typeof value === "number") {
+            return Number.isFinite(value) ? value : 0;
+        }
+
+        if (value === null || value === undefined || value === "") {
+            return 0;
+        }
+
+        let text = String(value).trim();
+
+        // Format angka Indonesia: 1.234,56
+        if (text.includes(",") && text.includes(".")) {
+            text = text.replace(/\./g, "").replace(",", ".");
+        } else if (text.includes(",")) {
+            text = text.replace(",", ".");
+        }
+
+        text = text.replace(/[^\d.-]/g, "");
+
+        const result = Number(text);
+
+        return Number.isFinite(result) ? result : 0;
+    }
+
+
+    function formatNumber(value) {
+        return Number(value).toLocaleString("id-ID");
+    }
+
+
+    // ========================================
+    // MENENTUKAN KOLOM STATISTIK
+    // ========================================
+
+    function findMetric(keywords, exclude = []) {
+
+        return headers.find(header => {
+
+            const name = String(header).toLowerCase();
+
+            return keywords.some(keyword =>
+                name.includes(keyword)
+            ) && !exclude.some(keyword =>
+                name.includes(keyword)
+            );
+
+        });
+    }
+
+    const polriColumn = findMetric(["polri"]);
+    const bnnColumn = findMetric(["bnn"]);
+
+    const totalColumn =
+        findMetric(["jumlah kasus", "total kasus", "jumlah", "kasus"],
+                   ["polri", "bnn"])
+        || headers.find(h =>
+            ![tahunColumn, wilayahColumn].includes(h) &&
+            rows.some(row => toNumber(row[h]) !== 0)
+        );
+
+
+    // ========================================
+    // MEMBUAT PILIHAN SLICER DINAMIS
+    // ========================================
+
+    function uniqueValues(column) {
+
+        if (!column) return [];
+
+        return [...new Set(
+            rows
+                .map(row => row[column])
+                .filter(value =>
+                    value !== null &&
+                    value !== undefined &&
+                    String(value).trim() !== ""
+                )
+                .map(value => String(value).trim())
+        )].sort((a, b) =>
+            a.localeCompare(b, "id", {numeric: true})
+        );
+    }
+
+    const tahunValues = uniqueValues(tahunColumn);
+    const wilayahValues = uniqueValues(wilayahColumn);
+
+
+    function createOptions(containerId, values) {
+
+        const container = document.getElementById(containerId);
+
+        container.innerHTML = "";
+
+        values.forEach((value, index) => {
+
+            const label = document.createElement("div");
+            label.className = "filter-option";
+
+            const left = document.createElement("div");
+            left.className = "option-left";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = value;
+            checkbox.checked = true;
+
+            checkbox.addEventListener("change", updateDashboard);
+
+            const text = document.createElement("label");
+            text.textContent = value;
+
+            text.addEventListener("click", () => {
+                checkbox.checked = !checkbox.checked;
+                updateDashboard();
+            });
+
+            left.appendChild(checkbox);
+            left.appendChild(text);
+
+            const count = document.createElement("span");
+            count.className = "option-count";
+            count.textContent = rows.filter(row =>
+                String(row[containerId === "tahunList" ?
+                    tahunColumn : wilayahColumn]).trim() === value
+            ).length;
+
+            label.appendChild(left);
+            label.appendChild(count);
+
+            container.appendChild(label);
+
+        });
+
+        updateSelectedCount(containerId);
+    }
+
+
+    function getSelected(containerId) {
+
+        return [...document.querySelectorAll(
+            "#" + containerId + " input:checked"
+        )].map(input => input.value);
+
+    }
+
+
+    function updateSelectedCount(containerId) {
+
+        const selected = getSelected(containerId);
+
+        const prefix = containerId === "tahunList" ? "tahun" : "wilayah";
+
+        document.getElementById(prefix + "Selected").textContent =
+            selected.length + " dipilih";
+
+        document.getElementById(prefix + "Count").textContent =
+            selected.length;
+
+    }
+
+
+function toggleSelectAll(containerId) {
+
+    const checkboxes = document.querySelectorAll(
+        "#" + containerId + " input[type='checkbox']"
+    );
+
+    // Periksa apakah semua sudah tercentang
+    const allChecked = [...checkboxes].every(
+        checkbox => checkbox.checked
+    );
+
+    // Jika semua tercentang, hilangkan centang.
+    // Jika belum semua tercentang, centang semuanya.
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = !allChecked;
+    });
+
+    updateDashboard();
+}
+
+
+
+
+    function searchOptions(containerId, keyword) {
+
+        const options = document.querySelectorAll(
+            "#" + containerId + " .filter-option"
+        );
+
+        options.forEach(option => {
+
+            const text = option.textContent.toLowerCase();
+
+            option.style.display =
+                text.includes(keyword.toLowerCase()) ? "flex" : "none";
+
+        });
+
+    }
+
+
+    // ========================================
+    // DROPDOWN
+    // ========================================
+
+    function toggleDropdown(id) {
+
+        const dropdown = document.getElementById(id);
+
+        const wasActive = dropdown.classList.contains("active");
+
+        document.querySelectorAll(".dropdown").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        if (!wasActive) {
+            dropdown.classList.add("active");
+        }
+
+    }
+
+
+    document.addEventListener("click", function(event) {
+
+        if (!event.target.closest(".filter-box")) {
+
+            document.querySelectorAll(".dropdown").forEach(item => {
+                item.classList.remove("active");
+            });
+
+        }
+
+    });
+
+
+    // ========================================
+    // MENU DROPDOWN DASHBOARD LAIN
+    // ========================================
+
+    function tutupNavMenu() {
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        if (!menu) return;
+        menu.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleNavMenu(event) {
+        event.stopPropagation();
+        const menu = document.getElementById("navMenu");
+        const btn = document.getElementById("navMenuBtn");
+        const buka = !menu.classList.contains("open");
+        menu.classList.toggle("open", buka);
+        btn.setAttribute("aria-expanded", buka ? "true" : "false");
+    }
+
+    document.addEventListener("click", function(event) {
+        if (!event.target.closest("#navMenu")) tutupNavMenu();
+    });
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") tutupNavMenu();
+    });
+
+
+    // ========================================
+    // GRAFIK
+    // ========================================
+
+    let chart = null;
+
+    // Hanya kolom numerik yang dapat dipilih sebagai nilai grafik.
+    const numericColumns = headers.filter(column =>
+
+        ![tahunColumn, wilayahColumn].includes(column) &&
+        rows.some(row => toNumber(row[column]) !== 0)
+
+    );
+
+    const metricSelect = document.getElementById("metricSelect");
+
+    numericColumns.forEach(column => {
+
+        const option = document.createElement("option");
+
+        option.value = column;
+        option.textContent = column;
+
+        metricSelect.appendChild(option);
+
+    });
+
+
+    // Data terakhir yang dipilih slicer; dipakai juga saat GeoJSON selesai dimuat.
+    let lastFilteredRows = rows.slice();
+
+    // Hasil rekap tabel terakhir; dipakai oleh tombol Download Excel.
+    let rekapTerakhir = null;
+
+    function updateDashboard() {
+
+        updateSelectedCount("tahunList");
+        updateSelectedCount("wilayahList");
+
+        const selectedYears = getSelected("tahunList");
+        const selectedRegions = getSelected("wilayahList");
+
+        const filteredRows = rows.filter(row => {
+
+            const year = String(row[tahunColumn] ?? "").trim();
+            const region = String(row[wilayahColumn] ?? "").trim();
+
+            return selectedYears.includes(year) &&
+                   selectedRegions.includes(region);
+
+        });
+
+        lastFilteredRows = filteredRows;
+
+        // Peta mengikuti pilihan slicer Tahun dan Wilayah.
+        if (typeof window.updateMap === "function") {
+            window.updateMap(filteredRows);
+        }
+
+        // JUMLAH WILAYAH
+
+        const uniqueRegions = new Set(
+            filteredRows.map(row => row[wilayahColumn])
+        );
+
+        document.getElementById("totalWilayah").textContent =
+            formatNumber(uniqueRegions.size);
+
+
+        // TOTAL KASUS
+
+        const total = totalColumn
+            ? filteredRows.reduce((sum, row) =>
+                sum + toNumber(row[totalColumn]), 0)
+            : filteredRows.length;
+
+        document.getElementById("totalKasus").textContent =
+            formatNumber(total);
+
+
+        // TOTAL POLRI
+
+        const totalPolri = polriColumn
+            ? filteredRows.reduce((sum, row) =>
+                sum + toNumber(row[polriColumn]), 0)
+            : 0;
+
+        document.getElementById("totalPolri").textContent =
+            formatNumber(totalPolri);
+
+
+        // TOTAL BNN
+
+        const totalBnn = bnnColumn
+            ? filteredRows.reduce((sum, row) =>
+                sum + toNumber(row[bnnColumn]), 0)
+            : 0;
+
+        document.getElementById("totalBnn").textContent =
+            formatNumber(totalBnn);
+
+
+        // GRAFIK
+
+        // GRAFIK UTAMA
+          buatGrafik(filteredRows);
+
+        // GRAFIK 10 PROVINSI DAN TREN POLRI-BNN
+          buatGrafikTambahan(filteredRows);
+
+          // TABEL REKAP
+          buatTabelRekap(filteredRows);
+
+    }
+
+
+    function buatGrafik(filteredRows) {
+
+        const metric = metricSelect.value;
+
+        const chartType = document.getElementById("chartType").value;
+
+        const grouped = {};
+
+        filteredRows.forEach(row => {
+
+            const region = String(row[wilayahColumn]);
+
+            grouped[region] = (grouped[region] || 0) +
+                (metric ? toNumber(row[metric]) : 1);
+
+        });
+
+
+        const labels = Object.keys(grouped);
+
+        const values = Object.values(grouped);
+
+        const empty = labels.length === 0;
+
+        document.getElementById("emptyMessage").style.display =
+            empty ? "block" : "none";
+
+        document.getElementById("myChart").style.display =
+            empty ? "none" : "block";
+
+        if (empty) {
+            if (chart) {
+                chart.destroy();
+                chart = null;
+            }
+            return;
+        }
+
+        if (chart) {
+            chart.destroy();
+        }
+
+        chart = new Chart(
+            document.getElementById("myChart"),
+            {
+                type: chartType,
+
+                plugins: chartType === "bar" ? [angkaDiAtasBatang("#333")] : [],
+
+                data: {
+                    labels: labels,
+
+                    datasets: [{
+                        label: metric || "Jumlah Data",
+                        data: values,
+
+                        backgroundColor: [
+                            "#0869a5",
+                            "#08a9e5",
+                            "#f5c400",
+                            "#df3030",
+                            "#36a269",
+                            "#7855b5",
+                            "#ed8b35"
+                        ],
+
+                        borderColor: "#07517d",
+                        borderWidth: 1
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    plugins: {
+                        legend: {
+                            display: chartType === "pie"
+                        }
+                    },
+
+                    scales: chartType === "pie" ? {} : {
+                        y: {
+                            beginAtZero: true,
+                            grace: "10%",
+                            ticks: {
+                                callback: value => formatRibuan(value)
+                            }
+                        }
+                    }
+                }
+            }
+        );
+
+    }
+
+    
+// ========================================
+// ANGKA DI ATAS BATANG
+// ========================================
+
+// 12500 menjadi "12,5 rb"; di bawah 1000 tetap angka biasa
+function formatRibuan(nilai) {
+    if (Math.abs(nilai) < 1000) return nilai.toLocaleString("id-ID");
+    return (nilai / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " rb";
+}
+
+function angkaDiAtasBatang(warna, jarak = 3) {
+    return {
+        id: "angkaDiAtasBatang",
+        afterDatasetsDraw(grafik) {
+            const ctx = grafik.ctx;
+            ctx.save();
+            ctx.fillStyle = warna;
+            ctx.font = "bold 9px " + Chart.defaults.font.family;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+
+            grafik.data.datasets.forEach((dataset, i) => {
+                if (!grafik.isDatasetVisible(i)) return;
+
+                grafik.getDatasetMeta(i).data.forEach((batang, j) => {
+                    ctx.fillText(formatRibuan(dataset.data[j]), batang.x, batang.y - jarak);
+                });
+            });
+
+            ctx.restore();
+        }
+    };
+}
+
+
+// ========================================
+// GRAFIK TAMBAHAN
+// ========================================
+
+let topProvinceChart = null;
+let trendChart = null;
+
+
+// ========================================
+// MEMECAH NAMA PROVINSI MENJADI BEBERAPA BARIS
+// ========================================
+
+function pecahLabel(teks, maksKarakter = 12) {
+
+    const baris = [];
+    let sekarang = "";
+
+    String(teks).split(/\s+/).forEach(kata => {
+
+        const gabungan = sekarang ? sekarang + " " + kata : kata;
+
+        if (gabungan.length > maksKarakter && sekarang) {
+            baris.push(sekarang);
+            sekarang = kata;
+        } else {
+            sekarang = gabungan;
+        }
+
+    });
+
+    if (sekarang) baris.push(sekarang);
+
+    return baris;
+}
+
+
+// ========================================
+// MENGHITUNG 10 PROVINSI TERBANYAK
+// ========================================
+
+function buatGrafikProvinsi(filteredRows) {
+
+    const grouped = {};
+
+    filteredRows.forEach(row => {
+
+        const wilayah = String(row[wilayahColumn] || "").trim();
+
+        if (!wilayah) return;
+
+        let jumlah = 0;
+
+        if (totalColumn) {
+            jumlah = toNumber(row[totalColumn]);
+        } else if (polriColumn || bnnColumn) {
+            jumlah =
+                (polriColumn ? toNumber(row[polriColumn]) : 0) +
+                (bnnColumn ? toNumber(row[bnnColumn]) : 0);
+        } else {
+            jumlah = 1;
+        }
+
+        grouped[wilayah] = (grouped[wilayah] || 0) + jumlah;
+
+    });
+
+    // Urutkan dari kasus terbesar
+    const sorted = Object.entries(grouped)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10);
+
+    const labels = sorted.map(item => item[0]);
+    const values = sorted.map(item => item[1]);
+
+    const canvas = document.getElementById("topProvinceChart");
+    const empty = document.getElementById("topProvinceEmpty");
+
+    const hasData = values.some(value => value > 0);
+
+    canvas.style.display = hasData ? "block" : "none";
+    empty.style.display = hasData ? "none" : "block";
+
+    if (topProvinceChart) {
+        topProvinceChart.destroy();
+        topProvinceChart = null;
+    }
+
+    if (!hasData) return;
+
+    topProvinceChart = new Chart(canvas, {
+
+        type: "bar",
+
+        plugins: [angkaDiAtasBatang("white")],
+
+        data: {
+            labels: labels,
+
+            datasets: [{
+                label: "JUMLAH",
+                data: values,
+
+                backgroundColor: "#438dff",
+                borderColor: "#8bbaff",
+                borderWidth: 1
+            }]
+        },
+
+        options: {
+
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    display: true,
+                    labels: {
+                        color: "white",
+                        font: {
+                            size: 10
+                        }
+                    }
+                }
+            },
+
+            scales: {
+
+                x: {
+                    ticks: {
+                        color: "white",
+                        font: {
+                            size: 9
+                        },
+
+                        // Tulisan tetap mendatar (tidak miring)
+                        maxRotation: 0,
+                        minRotation: 0,
+
+                        // Semua nama provinsi tetap ditampilkan
+                        autoSkip: false,
+
+                        // Nama panjang dipecah ke baris berikutnya
+                        callback: function(value) {
+                            return pecahLabel(this.getLabelForValue(value));
+                        }
+                    },
+                    grid: {
+                        display: false
+                    }
+                },
+
+                y: {
+                    beginAtZero: true,
+                    grace: "10%",
+
+                    ticks: {
+                        color: "white",
+                        callback: function(value) {
+                            return formatRibuan(value);
+                        },
+                        font: {
+                            size: 9
+                        }
+                    },
+
+                    grid: {
+                        color: "rgba(255,255,255,0.25)"
+                    }
+                }
+
+            }
+        }
+
+    });
+
+}
+
+
+// ========================================
+// MENGHITUNG TREN POLRI DAN BNN PER TAHUN
+// ========================================
+
+function buatGrafikTren(filteredRows) {
+
+    const canvas = document.getElementById("trendChart");
+    const empty = document.getElementById("trendEmpty");
+
+    if (!tahunColumn || !polriColumn || !bnnColumn) {
+
+        canvas.style.display = "none";
+        empty.style.display = "block";
+
+        empty.textContent =
+            "Kolom Tahun, Polri, atau BNN tidak ditemukan.";
+
+        if (trendChart) {
+            trendChart.destroy();
+            trendChart = null;
+        }
+
+        return;
+    }
+
+    // Kelompokkan data berdasarkan tahun
+    const grouped = {};
+
+    filteredRows.forEach(row => {
+
+        const tahun = String(row[tahunColumn] || "").trim();
+
+        if (!tahun) return;
+
+        if (!grouped[tahun]) {
+            grouped[tahun] = {
+                polri: 0,
+                bnn: 0
+            };
+        }
+
+        grouped[tahun].polri += toNumber(row[polriColumn]);
+        grouped[tahun].bnn += toNumber(row[bnnColumn]);
+
+    });
+
+
+    // Urutkan tahun secara menaik
+    const years = Object.keys(grouped).sort((a, b) =>
+        Number(a) - Number(b)
+    );
+
+    const polriValues = years.map(year =>
+        grouped[year].polri
+    );
+
+    const bnnValues = years.map(year =>
+        grouped[year].bnn
+    );
+
+    const hasData = years.length > 0 &&
+        (polriValues.some(value => value > 0) ||
+         bnnValues.some(value => value > 0));
+
+    canvas.style.display = hasData ? "block" : "none";
+    empty.style.display = hasData ? "none" : "block";
+
+    if (trendChart) {
+        trendChart.destroy();
+        trendChart = null;
+    }
+
+    if (!hasData) return;
+
+
+    // Buat grafik garis dua sumbu
+    trendChart = new Chart(canvas, {
+
+        type: "line",
+
+        plugins: [angkaDiAtasBatang("white", 9)],
+
+        data: {
+
+            labels: years,
+
+            datasets: [
+
+                {
+                    label: "POLRI",
+
+                    data: polriValues,
+
+                    borderColor: "#438dff",
+                    backgroundColor: "#438dff",
+
+                    pointBackgroundColor: "#438dff",
+                    pointRadius: 4,
+
+                    borderWidth: 2,
+
+                    tension: 0.2
+                },
+
+                {
+                    label: "BNN",
+
+                    data: bnnValues,
+
+                    borderColor: "#f5c400",
+                    backgroundColor: "#f5c400",
+
+                    pointBackgroundColor: "#f5c400",
+                    pointRadius: 4,
+
+                    borderWidth: 2,
+
+                    tension: 0.2
+                }
+
+            ]
+
+        },
+
+        options: {
+
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+
+                legend: {
+                    display: true,
+
+                    labels: {
+                        color: "white",
+                        font: {
+                            size: 10
+                        }
+                    }
+                },
+
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+
+                            return context.dataset.label + ": " +
+                                formatNumber(context.raw);
+
+                        }
+                    }
+                }
+
+            },
+
+            scales: {
+
+                x: {
+                    offset: true,
+                    ticks: {
+                        color: "white",
+                        font: {
+                            size: 9
+                        }
+                    },
+
+                    grid: {
+                        color: "rgba(255,255,255,0.15)"
+                    }
+                },
+
+                y: {
+
+                    type: "linear",
+                    position: "left",
+
+                    beginAtZero: true,
+                    grace: "10%",
+
+                    title: {
+                        display: true,
+                        text: "POLRI / BNN",
+                        color: "white"
+                    },
+
+                    ticks: {
+                        color: "white",
+                        font: { size: 9 },
+                        callback: function(value) {
+                            return formatRibuan(value);
+                        }
+                    },
+
+                    grid: {
+                        color: "rgba(255,255,255,0.2)"
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+}
+
+
+// ========================================
+// MENJALANKAN KEDUA GRAFIK TAMBAHAN
+// ========================================
+
+function buatGrafikTambahan(filteredRows) {
+
+    buatGrafikProvinsi(filteredRows);
+
+    buatGrafikTren(filteredRows);
+
+}
+
+
+
+    // ========================================
+    // RESET FILTER
+    // ========================================
+
+    function resetFilter() {
+
+        document.querySelectorAll(".dropdown input").forEach(input => {
+            input.checked = true;
+        });
+
+        document.querySelectorAll(".search-box").forEach(input => {
+            input.value = "";
+        });
+
+        document.querySelectorAll(".filter-option").forEach(option => {
+            option.style.display = "flex";
+        });
+
+        updateDashboard();
+
+        // Peta ikut kembali ke tengah
+        if (typeof window.resetMapView === "function") {
+            window.resetMapView();
+        }
+
+    }
+
+
+    // ========================================
+    // EVENT GRAFIK
+    // ========================================
+
+    metricSelect.addEventListener("change", updateDashboard);
+
+    document.getElementById("chartType").addEventListener(
+        "change", updateDashboard
+    );
+
+
+    // ========================================
+    // JALANKAN DASHBOARD
+    // ========================================
+
+    createOptions("tahunList", tahunValues);
+
+    createOptions("wilayahList", wilayahValues);
+
+    updateDashboard();
+
+    
+// ========================================
+// TABEL REKAP KASUS PER PROVINSI
+// ========================================
+
+function buatTabelRekap(filteredRows) {
+
+    const thead = document.getElementById("rekapHead");
+    const tbody = document.getElementById("rekapBody");
+    const tfoot = document.getElementById("rekapFoot");
+
+    const empty = document.getElementById("tableEmpty");
+
+    thead.innerHTML = "";
+    tbody.innerHTML = "";
+    tfoot.innerHTML = "";
+
+    rekapTerakhir = null;
+
+    // Ambil tahun dan wilayah dari data yang sudah difilter
+    const years = [...new Set(
+        filteredRows.map(row =>
+            String(row[tahunColumn] || "").trim()
+        ).filter(Boolean)
+    )].sort((a, b) => Number(a) - Number(b));
+
+    const regions = [...new Set(
+        filteredRows.map(row =>
+            String(row[wilayahColumn] || "").trim()
+        ).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "id"));
+
+    document.getElementById("tableRecordCount").textContent =
+        regions.length + " Wilayah";
+
+    if (
+        years.length === 0 ||
+        regions.length === 0 ||
+        (!polriColumn && !bnnColumn)
+    ) {
+
+        empty.style.display = "block";
+
+        empty.textContent = years.length === 0 || regions.length === 0
+            ? "Tidak ada data untuk filter yang dipilih."
+            : "Kolom BNN dan POLRI tidak ditemukan.";
+
+        return;
+    }
+
+    empty.style.display = "none";
+
+    // ------------------------------------
+    // HEADER TAHUN
+    // ------------------------------------
+
+    const headerYear = document.createElement("tr");
+
+    const wilayahHeader = document.createElement("th");
+
+    wilayahHeader.rowSpan = 2;
+    wilayahHeader.textContent = "Wilayah";
+
+    headerYear.appendChild(wilayahHeader);
+
+    years.forEach(year => {
+
+        const th = document.createElement("th");
+
+        th.colSpan = 3;
+        th.textContent = year;
+
+        headerYear.appendChild(th);
+
+    });
+
+    thead.appendChild(headerYear);
+
+
+    // ------------------------------------
+    // HEADER SUBKOLOM
+    // ------------------------------------
+
+    const headerSub = document.createElement("tr");
+
+    years.forEach(() => {
+
+        ["BNN", "POLRI", "JUMLAH"].forEach(name => {
+
+            const th = document.createElement("th");
+
+            th.textContent = name;
+
+            headerSub.appendChild(th);
+
+        });
+
+    });
+
+    thead.appendChild(headerSub);
+
+
+    // ------------------------------------
+    // MENGELOMPOKKAN DATA
+    // ------------------------------------
+
+    const grouped = {};
+
+    filteredRows.forEach(row => {
+
+        const year = String(row[tahunColumn] || "").trim();
+        const region = String(row[wilayahColumn] || "").trim();
+
+        if (!year || !region) return;
+
+        if (!grouped[region]) {
+            grouped[region] = {};
+        }
+
+        if (!grouped[region][year]) {
+
+            grouped[region][year] = {
+                bnn: 0,
+                polri: 0,
+                jumlah: 0
+            };
+
+        }
+
+        const bnn = bnnColumn
+            ? toNumber(row[bnnColumn])
+            : 0;
+
+        const polri = polriColumn
+            ? toNumber(row[polriColumn])
+            : 0;
+
+        const jumlah = totalColumn
+            ? toNumber(row[totalColumn])
+            : bnn + polri;
+
+        grouped[region][year].bnn += bnn;
+        grouped[region][year].polri += polri;
+        grouped[region][year].jumlah += jumlah;
+
+    });
+
+
+    // Simpan hasil rekap (sesuai filter) untuk download Excel
+    // Total keseluruhan per tahun (BNN, POLRI, JUMLAH)
+    const totals = {};
+
+    years.forEach(year => {
+
+        totals[year] = { bnn: 0, polri: 0, jumlah: 0 };
+
+        regions.forEach(region => {
+            const d = grouped[region]?.[year];
+            if (!d) return;
+            totals[year].bnn += d.bnn;
+            totals[year].polri += d.polri;
+            totals[year].jumlah += d.jumlah;
+        });
+
+    });
+
+    rekapTerakhir = { years, regions, grouped, totals };
+
+    // ------------------------------------
+    // MEMBUAT BARIS TABEL
+    // ------------------------------------
+
+    regions.forEach(region => {
+
+        const tr = document.createElement("tr");
+
+        const regionCell = document.createElement("td");
+
+        regionCell.textContent = region;
+
+        tr.appendChild(regionCell);
+
+        years.forEach(year => {
+
+            const data = grouped[region]?.[year] || {
+                bnn: 0,
+                polri: 0,
+                jumlah: 0
+            };
+
+            [data.bnn, data.polri, data.jumlah].forEach(value => {
+
+                const td = document.createElement("td");
+
+                td.textContent = formatNumber(value);
+
+                tr.appendChild(td);
+
+            });
+
+        });
+
+        tbody.appendChild(tr);
+
+    });
+
+
+    // ------------------------------------
+    // BARIS TOTAL KESELURUHAN
+    // ------------------------------------
+
+    const trTotal = document.createElement("tr");
+
+    const totalLabel = document.createElement("td");
+
+    totalLabel.textContent = "Total keseluruhan";
+
+    trTotal.appendChild(totalLabel);
+
+    years.forEach(year => {
+
+        const t = totals[year];
+
+        [t.bnn, t.polri, t.jumlah].forEach(value => {
+
+            const td = document.createElement("td");
+
+            td.textContent = formatNumber(value);
+
+            trTotal.appendChild(td);
+
+        });
+
+    });
+
+    tfoot.appendChild(trTotal);
+
+}
+
+
+// ========================================
+// DOWNLOAD EXCEL (DATA SESUAI FILTER)
+// ========================================
+
+function downloadExcel() {
+    if (window.CAN_DOWNLOAD === false) {
+        alert("Akun Anda tidak memiliki izin untuk mengunduh data.");
+        return;
+    }
+
+    if (typeof XLSX === "undefined") {
+        alert(
+            "Library Excel gagal dimuat. " +
+            "Periksa koneksi internet lalu muat ulang halaman."
+        );
+        return;
+    }
+
+    if (!rekapTerakhir) {
+        alert("Tidak ada data untuk diunduh dengan filter saat ini.");
+        return;
+    }
+
+    const { years, regions, grouped, totals } = rekapTerakhir;
+
+    // ----- Sheet 1: rekap per provinsi (sama dengan tabel di layar) -----
+
+    const baris1 = ["Wilayah"];
+    const baris2 = [""];
+    const merges = [{ s: { r: 0, c: 0 }, e: { r: 1, c: 0 } }];
+
+    years.forEach((year, i) => {
+        baris1.push(year, "", "");
+        baris2.push("BNN", "POLRI", "JUMLAH");
+        merges.push({
+            s: { r: 0, c: 1 + i * 3 },
+            e: { r: 0, c: 3 + i * 3 }
+        });
+    });
+
+    const aoa = [baris1, baris2];
+
+    regions.forEach(region => {
+
+        const baris = [region];
+
+        years.forEach(year => {
+            const d = grouped[region]?.[year] || { bnn: 0, polri: 0, jumlah: 0 };
+            baris.push(d.bnn, d.polri, d.jumlah);
+        });
+
+        aoa.push(baris);
+
+    });
+
+    // Baris total keseluruhan
+    const barisTotal = ["Total keseluruhan"];
+
+    years.forEach(year => {
+        const t = totals[year];
+        barisTotal.push(t.bnn, t.polri, t.jumlah);
+    });
+
+    aoa.push(barisTotal);
+
+    const ws1 = XLSX.utils.aoa_to_sheet(aoa);
+
+    ws1["!merges"] = merges;
+    ws1["!cols"] = [{ wch: 30 }].concat(
+        years.flatMap(() => [{ wch: 9 }, { wch: 9 }, { wch: 10 }])
+    );
+
+    // ----- Sheet 2: data mentah yang lolos filter -----
+
+    const dataTerfilter = Array.isArray(lastFilteredRows) ? lastFilteredRows : [];
+
+    const aoa2 = [headers].concat(
+        dataTerfilter.map(row => headers.map(h => row[h] ?? ""))
+    );
+
+    const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+
+    ws2["!cols"] = headers.map(h => ({
+        wch: Math.max(10, String(h).length + 2)
+    }));
+
+    // ----- Simpan file -----
+
+    const wb = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(wb, ws1, "Rekap per Provinsi");
+    XLSX.utils.book_append_sheet(wb, ws2, "Data Terfilter");
+
+    const rentang = years.length > 1
+        ? years[0] + "-" + years[years.length - 1]
+        : years[0];
+
+    XLSX.writeFile(wb, "Rekap_Kasus_Narkoba_per_Provinsi_" + rentang + ".xlsx");
+
+}
+
+
+</script>
+
+
+
+<!-- LEAFLET JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// ========================================
+// PETA INDONESIA - TERHUBUNG KE SLICER
+// ========================================
+
+function normalizeProvince(name) {
+    const value = String(name || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^provinsi\s+/, "")
+        .replace(/\s+/g, " ");
+
+    const aliases = {
+        "di yogyakarta": "yogyakarta",
+        "daerah istimewa yogyakarta": "yogyakarta",
+        "dki jakarta": "jakarta",
+        "jakarta raya": "jakarta",
+        "kepulauan bangka belitung": "bangka belitung",
+        "kep. bangka belitung": "bangka belitung",
+        "kepulauan riau": "kepulauan riau"
+    };
+    return aliases[value] || value;
+}
+
+function getMapColor(value) {
+    if (value <= 0) return "#d1d5db";
+    if (value <= 1000) return "#4278ed";
+    if (value <= 2000) return "#32ad68";
+    if (value <= 5000) return "#ffd331";
+    return "#e34444";
+}
+
+function mapFormat(value) {
+    return Number(value || 0).toLocaleString("id-ID");
+}
+
+function getProvinceName(feature) {
+    const p = feature && feature.properties ? feature.properties : {};
+    return p.name || p.NAME_1 || p.Propinsi || p.provinsi || p.PROVINSI || "";
+}
+
+const indonesiaMap = L.map("mapIndonesia", {
+    zoomControl: true,
+    scrollWheelZoom: true,
+    minZoom: 3,
+    maxZoom: 8
+});
+
+let indonesiaLayer = null;
+let latestMapRows = Array.isArray(lastFilteredRows) ? lastFilteredRows : [];
+
+// Kembalikan peta ke posisi & zoom awal (dipakai tombol peta dan tombol Reset Filter)
+window.resetMapView = function () {
+
+    if (!indonesiaLayer) return;
+
+    indonesiaMap.closePopup();
+    indonesiaMap.fitBounds(indonesiaLayer.getBounds(), {
+        padding: [25, 25],
+        animate: true
+    });
+
+};
+
+// Fungsi ini dipanggil setiap slicer berubah.
+window.updateMap = function(filteredRows) {
+    latestMapRows = Array.isArray(filteredRows) ? filteredRows : [];
+    if (!indonesiaLayer) return;
+
+    const provinceData = {};
+
+    latestMapRows.forEach(row => {
+        const rawRegion = String(row[wilayahColumn] ?? "").trim();
+        if (!rawRegion || rawRegion.toLowerCase().includes("mabes")) return;
+
+        const key = normalizeProvince(rawRegion);
+        if (!provinceData[key]) {
+            provinceData[key] = { wilayah: rawRegion, jumlah: 0, polri: 0, bnn: 0 };
+        }
+
+        const bnn = bnnColumn ? toNumber(row[bnnColumn]) : 0;
+        const polri = polriColumn ? toNumber(row[polriColumn]) : 0;
+        const jumlah = totalColumn ? toNumber(row[totalColumn]) : bnn + polri;
+
+        provinceData[key].jumlah += jumlah;
+        provinceData[key].polri += polri;
+        provinceData[key].bnn += bnn;
+    });
+
+    indonesiaLayer.eachLayer(layer => {
+        const provinceName = getProvinceName(layer.feature);
+        const key = normalizeProvince(provinceName);
+        const data = provinceData[key];
+        const jumlah = data ? data.jumlah : 0;
+        const polri = data ? data.polri : 0;
+        const bnn = data ? data.bnn : 0;
+
+        const provinceStyle = {
+    fillColor: getMapColor(jumlah),
+    weight: 1.5,
+    opacity: 1,
+    color: "#ffffff",
+    fillOpacity: 1
+};
+
+// Simpan warna asli berdasarkan data dan slicer
+layer._mapBaseStyle = provinceStyle;
+
+// Terapkan warna pada peta
+layer.setStyle(provinceStyle);
+
+
+        const kategori = jumlah <= 0 ? "Tidak ada data" :
+            jumlah <= 1000 ? "Rendah" :
+            jumlah <= 2000 ? "Sedang" :
+            jumlah <= 5000 ? "Tinggi" : "Sangat Tinggi";
+
+        layer.setPopupContent(`
+            <strong>${provinceName}</strong><hr>
+            Total Kasus: ${mapFormat(jumlah)}<br>
+            Kasus POLRI: ${mapFormat(polri)}<br>
+            Kasus BNN: ${mapFormat(bnn)}<br>
+            Kategori: ${kategori}
+        `);
+    });
+};
+
+const geojsonUrl = "{% static 'dashboard/geojson/provinsi.geojson' %}";
+
+fetch(geojsonUrl)
+    .then(response => {
+        if (!response.ok) throw new Error("GeoJSON tidak ditemukan: " + response.status);
+        return response.json();
+    })
+    .then(geojson => {
+        indonesiaLayer = L.geoJSON(geojson, {
+            style: function(feature) {
+                // Warna awal akan diperbarui lagi menggunakan data yang sedang difilter.
+                return {
+                    fillColor: "#d1d5db",
+                    weight: 1.5,
+                    opacity: 1,
+                    color: "#ffffff",
+                    fillOpacity: 1
+                };
+            },
+            onEachFeature: function(feature, layer) {
+                const name = getProvinceName(feature);
+                layer.bindPopup(`<strong>${name}</strong><br>Memuat data...`);
+                layer.bindTooltip(name);
+                layer.on({
+
+    // Ketika kursor diarahkan ke provinsi
+    mouseover: function(event) {
+
+        const layer = event.target;
+
+        layer.setStyle({
+            weight: 3,
+            color: "#173b5c",
+            fillOpacity: 1
+        });
+
+        layer.bringToFront();
+    },
+
+    // Ketika kursor meninggalkan provinsi
+    mouseout: function(event) {
+
+        const layer = event.target;
+
+        // Kembalikan warna sesuai data Excel
+        if (layer._mapBaseStyle) {
+            layer.setStyle(layer._mapBaseStyle);
+        }
+
+    }
+
+});
+            }
+        }).addTo(indonesiaMap);
+
+        indonesiaMap.fitBounds(indonesiaLayer.getBounds(), { padding: [25, 25] });
+        window.updateMap(latestMapRows);
+        setTimeout(() => indonesiaMap.invalidateSize(), 100);
+
+        const legend = L.control({ position: "bottomleft" });
+        legend.onAdd = function() {
+            const div = L.DomUtil.create("div", "map-legend");
+            div.innerHTML = `
+                <h4>Jumlah Kasus Narkoba</h4>
+                <div class="legend-item"><span class="legend-color" style="background:#d1d5db"></span>Tidak ada data</div>
+                <div class="legend-item"><span class="legend-color" style="background:#4278ed"></span>1 – 1.000 (Rendah)</div>
+                <div class="legend-item"><span class="legend-color" style="background:#32ad68"></span>1.001 – 2.000 (Sedang)</div>
+                <div class="legend-item"><span class="legend-color" style="background:#ffd331"></span>2.001 – 5.000 (Tinggi)</div>
+                <div class="legend-item"><span class="legend-color" style="background:#e34444"></span>Lebih dari 5.000 (Sangat Tinggi)</div>
+            `;
+            L.DomEvent.disableClickPropagation(div);
+            return div;
+        };
+        legend.addTo(indonesiaMap);
+
+        // Tombol: kembalikan peta ke posisi dan zoom awal (seluruh Indonesia di tengah)
+        const resetControl = L.control({ position: "topleft" });
+
+        resetControl.onAdd = function () {
+
+            const bar = L.DomUtil.create("div", "leaflet-bar leaflet-control");
+            const btn = L.DomUtil.create("a", "map-reset-btn", bar);
+
+            btn.href = "#";
+            btn.title = "Kembali ke tengah";
+            btn.setAttribute("role", "button");
+            btn.setAttribute("aria-label", "Kembali ke tengah");
+            btn.innerHTML =
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+                'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+
+            L.DomEvent.disableClickPropagation(bar);
+            L.DomEvent.on(btn, "click", function (event) {
+                L.DomEvent.preventDefault(event);
+                window.resetMapView();
+            });
+
+            return bar;
+        };
+
+        resetControl.addTo(indonesiaMap);
+    })
+    .catch(error => {
+        console.error("Gagal memuat peta:", error);
+        document.getElementById("mapIndonesia").innerHTML =
+            "<p style='padding:30px;color:#333;text-align:center'>Peta gagal dimuat. Periksa file GeoJSON dan lokasi static.</p>";
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% extends 'accounts/auth_base.html' %}
+
+{% block title %}Minta Akses{% endblock %}
+{% block heading %}Minta Akses Akun{% endblock %}
+
+{% block body %}
+<p class="muted auth-lead">
+    Isi data berikut. Permintaan Anda akan dikirim ke Super Admin, dan akun baru
+    bisa dipakai masuk setelah disetujui.
+</p>
+
+<form method="post" class="auth-form" novalidate>
+    {% csrf_token %}
+
+    {% include 'accounts/_form_fields.html' %}
+
+    <button type="submit" class="btn btn-primary btn-block">Kirim permintaan akses</button>
+</form>
+
+<p class="auth-switch">Sudah punya akun? <a href="{% url 'login' %}">Masuk</a></p>
+{% endblock %}

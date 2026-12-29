@@ -1,0 +1,40 @@
+{% load static %}<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Masuk{% endblock %} · Portal BNN</title>
+    {% include 'dashboard/_head_theme.html' %}
+</head>
+<body class="auth-body">
+
+<main class="auth-wrap">
+
+    <section class="auth-card">
+
+        <div class="auth-brand">
+            <img src="{% static 'dashboard/images/logo-bnn.png' %}" alt="Logo BNN" class="auth-logo">
+            <div>
+                <p class="eyebrow">Badan Narkotika Nasional</p>
+                <h1>{% block heading %}Portal Dashboard{% endblock %}</h1>
+            </div>
+        </div>
+
+        {% if messages %}
+        <div class="auth-messages">
+            {% for message in messages %}
+            <div class="form-msg is-{% if message.tags == 'error' %}error{% else %}ok{% endif %}" role="status">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block body %}{% endblock %}
+
+    </section>
+
+    <p class="auth-foot">© 2026 Badan Narkotika Nasional Republik Indonesia</p>
+
+</main>
+
+</body>
+</html>

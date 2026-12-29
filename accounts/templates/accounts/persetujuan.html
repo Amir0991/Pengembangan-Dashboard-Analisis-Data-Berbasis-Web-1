@@ -1,0 +1,84 @@
+{% extends 'dashboard/layout.html' %}
+
+{% block title %}Permintaan Akses · Portal BNN{% endblock %}
+
+{% block content %}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Administrasi</p>
+        <h1>Daftar Pengguna</h1>
+        <p class="muted">Setujui atau tolak pengguna baru. Pilih peran yang diberikan saat menyetujui.</p>
+    </div>
+    <a href="{% url 'pengguna' %}" class="btn btn-ghost">Kelola Pengguna</a>
+</header>
+
+<!-- ini di hide -->
+<section class="panel" style="display: none;">
+    <div class="panel-head">
+        <h2>Menunggu persetujuan <span class="count-pill">{{ menunggu|length }}</span></h2>
+    </div>
+
+    {% for p in menunggu %}
+    <article class="request-card">
+        <div class="request-info">
+            <h3>{{ p.nama_tampil }}</h3>
+            <p class="muted">@{{ p.user.username }}{% if p.user.email %} · {{ p.user.email }}{% endif %}</p>
+            {% if p.instansi %}<p><strong>Satuan kerja / jabatan:</strong> {{ p.instansi }}</p>{% endif %}
+            {% if p.alasan %}<p><strong>Alasan:</strong> {{ p.alasan }}</p>{% endif %}
+            <p class="muted">Diajukan {{ p.dibuat|date:"d-m-Y H:i" }}</p>
+        </div>
+
+        <div class="request-actions">
+            <form method="post" action="{% url 'setujui' p.id %}" class="request-form">
+                {% csrf_token %}
+                <label for="role-{{ p.id }}">Peran</label>
+                <select name="role" id="role-{{ p.id }}" class="input">
+                    {% for value, label in role_pilihan %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="catatan" class="input" placeholder="Catatan (opsional)" maxlength="255">
+                <button type="submit" class="btn btn-primary">Setujui</button>
+            </form>
+
+            <form method="post" action="{% url 'tolak' p.id %}" class="request-form"
+                  onsubmit="return confirm('Tolak permintaan akses ini?')">
+                {% csrf_token %}
+                <input type="text" name="catatan" class="input" placeholder="Alasan penolakan (opsional)" maxlength="255">
+                <button type="submit" class="btn btn-danger">Tolak</button>
+            </form>
+        </div>
+    </article>
+    {% empty %}
+    <p class="empty-data">Tidak ada permintaan yang menunggu.</p>
+    {% endfor %}
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>History Pengguna</h2></div>
+
+    <div class="table-scroll">
+        <table class="tbl">
+            <thead>
+                <tr><th>Pengguna</th><th>Peran</th><th>Status</th><th>Diputuskan oleh</th><th>Waktu</th><th>Catatan</th></tr>
+            </thead>
+            <tbody>
+                {% for p in riwayat %}
+                <tr>
+                    <td>{{ p.nama_tampil }} <span class="muted">@{{ p.user.username }}</span></td>
+                    <td><span class="role-chip role-{{ p.role }}">{{ p.get_role_display }}</span></td>
+                    <td><span class="badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                    <td>{{ p.diputuskan_oleh.username|default:"-" }}</td>
+                    <td>{{ p.diputuskan_pada|date:"d-m-Y H:i" }}</td>
+                    <td>{{ p.catatan|default:"-" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="empty-data">Belum ada keputusan.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

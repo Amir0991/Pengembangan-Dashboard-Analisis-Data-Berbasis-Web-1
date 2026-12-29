@@ -1,0 +1,168 @@
+{% extends 'dashboard/base.html' %}
+{% load static humanize %}
+
+{% block title %}Unggah Data &middot; Dashboard Pemberantasan{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Unggah Data Lokasi</h1>
+
+{% if form or not pratinjau and not selesai %}
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header">Pilih Berkas</div>
+        <form class="card-body" method="post" enctype="multipart/form-data" action="{% url 'dashboard:upload' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="file">Berkas .xlsx atau .csv</label>
+            <input class="form-control" type="file" id="file" name="file" accept=".xlsx,.xlsm,.csv" required>
+            <div class="form-text">Baris pertama harus berisi judul kolom. Berkas disimpan di <code>media/uploads/</code>.</div>
+          </div>
+          <button class="btn btn-primary" type="submit">Pratinjau &amp; Validasi</button>
+          <span class="text-muted small ms-2">Data belum disimpan pada langkah ini.</span>
+        </form>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header">Format Kolom yang Dikenali</div>
+        <div class="card-body small">
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Kolom wajib</th><th>Kolom opsional</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="align-top">
+                  <ul class="mb-0 ps-3">
+                    <li>Nama Lokasi</li>
+                    <li>Provinsi <span class="text-muted">(harus ada di master data)</span></li>
+                  </ul>
+                </td>
+                <td>
+                  <ul class="mb-0 ps-3">
+                    <li>Kabupaten/Kota, Kecamatan, Kelurahan</li>
+                    <li>Alamat, Latitude, Longitude</li>
+                    <li>Jenis Tempat, Status</li>
+                    <li>Jumlah Temuan, Nilai Temuan</li>
+                    <li>Penanggung Jawab, Kontak</li>
+                    <li>Tanggal, Keterangan</li>
+                  </ul>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="text-muted mt-3">
+            Status yang dikenali: <code>rencana</code>, <code>proses</code>, <code>selesai</code>,
+            <code>gagal</code>. Nilai uang boleh memakai format <code>1.234.567</code>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+{% if pratinjau %}
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span>Pratinjau <strong>{{ batch.nama_file }}</strong></span>
+      <span class="small text-muted">{{ hasil.total_baris }} baris dibaca</span>
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="small text-muted">Kolom yang terpetakan</div>
+          <div>{% for k in kolom %}<span class="badge text-bg-success me-1 mb-1">{{ k }}</span>{% empty %}<span class="text-danger">tidak ada kolom dikenali</span>{% endfor %}</div>
+          {% if belum_terpetakan %}
+            <div class="small text-muted mt-2">Kolom diabaikan</div>
+            <div>{% for k in belum_terpetakan %}<span class="badge text-bg-secondary me-1 mb-1">{{ k }}</span>{% endfor %}</div>
+          {% endif %}
+        </div>
+        <div class="col-md-6">
+          <div class="row text-center">
+            <div class="col"><div class="fs-3 fw-semibold text-success">{{ hasil.berhasil }}</div><div class="small text-muted">siap disimpan</div></div>
+            <div class="col"><div class="fs-3 fw-semibold text-danger">{{ hasil.gagal }}</div><div class="small text-muted">butuh perbaikan</div></div>
+          </div>
+          {% for pesan in hasil.peringatan %}<div class="alert alert-warning small mt-2 mb-0">{{ pesan }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="table-responsive mt-3">
+        <table class="table table-sm table-bordered mb-0">
+          <caption class="caption-top small text-muted">10 baris pertama</caption>
+          <thead class="table-light">
+            <tr>{% for k in kolom %}<th class="small">{{ k }}</th>{% empty %}<th class="small">-</th>{% endfor %}</tr>
+          </thead>
+          <tbody>
+            {% for row in baris %}
+              <tr>{% for nilai in row %}<td class="small">{{ nilai }}</td>{% endfor %}</tr>
+            {% empty %}
+              <tr><td class="text-muted" colspan="10">Tidak ada baris data.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if error_rows %}
+        <div class="mt-3">
+          <div class="fw-semibold small mb-2">Detail baris bermasalah</div>
+          <ul class="small text-danger mb-0 ps-3">
+            {% for baris in error_rows %}
+              <li>Baris {{ baris.nomor_baris }}: {{ baris.error|join:', ' }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <form method="post" action="{% url 'dashboard:upload' %}">
+        {% csrf_token %}
+        <input type="hidden" name="batch_id" value="{{ batch.pk }}">
+        <button class="btn btn-success" type="submit" {% if not hasil.berhasil %}disabled{% endif %}>
+          Simpan {{ hasil.berhasil }} Baris
+        </button>
+      </form>
+      <a class="btn btn-outline-secondary" href="{% url 'dashboard:upload' %}">Batal</a>
+    </div>
+  </div>
+{% endif %}
+
+{% if selesai %}
+  <div class="card mb-3">
+    <div class="card-header">Hasil Impor &mdash; {{ batch.nama_file }}</div>
+    <div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-3 fw-normal text-muted">Total baris</dt><dd class="col-sm-9">{{ batch.total_baris|intcomma }}</dd>
+        <dt class="col-sm-3 fw-normal text-muted">Berhasil</dt><dd class="col-sm-9 text-success fw-semibold">{{ batch.baris_sukses|intcomma }}</dd>
+        <dt class="col-sm-3 fw-normal text-muted">Gagal</dt><dd class="col-sm-9 text-danger fw-semibold">{{ batch.baris_gagal|intcomma }}</dd>
+      </dl>
+      {% if error_rows %}
+        <ul class="small text-danger mt-3 mb-0 ps-3">
+          {% for baris in error_rows %}<li>Baris {{ baris.nomor_baris }}: {{ baris.error|join:', ' }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <a class="btn btn-primary btn-sm" href="{% url 'dashboard:tabel' %}">Lihat Tabel</a>
+      <a class="btn btn-outline-primary btn-sm" href="{% url 'dashboard:peta' %}">Lihat Peta</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:upload' %}">Unggah Berkas Lain</a>
+    </div>
+  </div>
+{% endif %}
+
+{% if unggahan %}
+  <h2 class="h6 mt-4">Riwayat Berkas</h2>
+  <table class="table table-sm">
+    <thead><tr><th>Berkas</th><th>Status</th><th class="text-end">Sukses</th><th class="text-end">Gagal</th><th>Waktu</th></tr></thead>
+    <tbody>
+      {% for item in unggahan %}
+        <tr>
+          <td>{{ item.nama_file }}</td>
+          <td><span class="badge text-bg-{% if item.status == 'selesai' %}success{% elif item.status == 'sebagian' %}warning{% elif item.status == 'gagal' %}danger{% else %}secondary{% endif %}">{{ item.get_status_display }}</span></td>
+          <td class="text-end">{{ item.baris_sukses }}</td>
+          <td class="text-end">{{ item.baris_gagal }}</td>
+          <td class="small text-muted">{{ item.diproses_pada|date:'d/m/Y H:i' }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,1589 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Napi dan Tahanan Narkotika (Triwulanan)</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- SheetJS: untuk download Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- CSS Dashboard Napi dan Tahanan -->
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/napi_tahanan.css' %}">
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    {% include 'dashboard/_head_theme.html' %}
+
+    <!-- Tombol "kembali ke tengah" pada peta -->
+    <style>
+        .leaflet-bar a.map-reset-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .leaflet-bar a.map-reset-btn svg {
+            width: 16px;
+            height: 16px;
+            display: block;
+        }
+
+        .rekap-table thead tr:first-child th {
+            text-align: center !important;
+        }
+
+        .leaflet-control.map-legend {
+        zoom: 0.7;
+        }
+    </style>
+</head>
+
+<body class="app-body role-{{ role }}">
+{% include 'dashboard/_sidebar.html' %}
+
+<div class="dashboard">
+
+    <!-- HEADER -->
+    <header class="header">
+
+        <h1>NAPI DAN TAHANAN BERDASARKAN PROVINSI (TRIWULAN)</h1>
+
+        <h2>Badan Narkotika Nasional Republik Indonesia</h2>
+
+        <img
+            src="{% static 'dashboard/images/logo-bnn.png' %}"
+            class="logo"
+            alt="Logo BNN"
+        >
+
+    </header>
+
+
+    <!-- NAVIGASI -->
+    <div class="navigation">
+
+        <div class="page-label">
+            BIDANG PEMBERANTASAN — Napi &amp; Tahanan (Triwulanan)
+        </div>
+
+        <div class="nav-buttons">
+
+            <button class="btn-home"
+                    data-url="{% url 'home_triwulan' %}"
+                    onclick="location.href=this.dataset.url">
+                Halaman Utama
+            </button>
+
+            <button class="btn-reset" onclick="resetFilter()">
+                Reset Filter
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- TIGA SLICER -->
+    <div class="filter-container">
+
+        <!-- SLICER TAHUN (DEFAULT: HANYA 1 TAHUN TERBARU) -->
+        <div class="filter-box">
+
+            <button class="filter-button" onclick="toggleDropdown('tahunDropdown')">
+                <span id="tahunBtnText" data-nama="Tahun">Tahun</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="tahunDropdown">
+
+                <div class="dropdown-header">
+                    <span>Tahun (Filter)</span>
+                    <span id="tahunCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('tahunList', this.value)"
+                >
+
+                <div class="dropdown-list" id="tahunList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="tahunSelected">0 dipilih</span>
+                    <button type="button" id="tahunToggle"
+                            onclick="toggleSelectAll('tahunList')">
+                        Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SLICER TRIWULAN -->
+        <div class="filter-box">
+
+            <button class="filter-button" onclick="toggleDropdown('triwulanDropdown')">
+                <span id="triwulanBtnText" data-nama="Triwulan">Triwulan</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="triwulanDropdown">
+
+                <div class="dropdown-header">
+                    <span>Triwulan (Filter)</span>
+                    <span id="triwulanCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('triwulanList', this.value)"
+                >
+
+                <div class="dropdown-list" id="triwulanList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="triwulanSelected">0 dipilih</span>
+                    <button type="button" id="triwulanToggle"
+                            onclick="toggleSelectAll('triwulanList')">
+                        Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SLICER KANTOR WILAYAH -->
+        <div class="filter-box">
+
+            <button class="filter-button" onclick="toggleDropdown('wilayahDropdown')">
+                <span id="wilayahBtnText" data-nama="Provinsi">Provinsi</span>
+                <span>▼</span>
+            </button>
+
+            <div class="dropdown" id="wilayahDropdown">
+
+                <div class="dropdown-header">
+                    <span>Provinsi (Filter)</span>
+                    <span id="wilayahCount">0</span>
+                </div>
+
+                <input
+                    type="text"
+                    class="search-box"
+                    placeholder="⌕ Ketik untuk menelusuri"
+                    oninput="searchOptions('wilayahList', this.value)"
+                >
+
+                <div class="dropdown-list" id="wilayahList"></div>
+
+                <div class="dropdown-footer">
+                    <span id="wilayahSelected">0 dipilih</span>
+                    <button type="button" id="wilayahToggle"
+                            onclick="toggleSelectAll('wilayahList')">
+                        Pilih semua
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- STATISTIK -->
+    <section class="statistics statistics-dua">
+
+        <div class="stat-card">
+            <p>TOTAL NAPI &amp; TAHANAN</p>
+            <h2 id="totalNapiTahanan">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>JUMLAH WILAYAH</p>
+            <h2 id="totalWilayah">0</h2>
+        </div>
+
+    </section>
+
+
+    <!-- PETA SEBARAN -->
+    <section class="map-section">
+
+        <div class="map-title">
+            Peta Persebaran Napi dan Tahanan Berdasarkan Provinsi
+        </div>
+
+        <div class="map-container">
+            <div id="mapIndonesia"></div>
+        </div>
+
+    </section>
+
+
+    <!-- GRAFIK TAMBAHAN -->
+    <section class="additional-charts">
+
+        <!-- 10 KANTOR WILAYAH TERBANYAK -->
+        <div class="additional-chart-card">
+
+            <h3>10 Provinsi dengan Napi &amp; Tahanan Terbanyak</h3>
+
+            <div class="additional-chart-wrapper">
+                <canvas id="topWilayahChart"></canvas>
+            </div>
+
+            <div id="topWilayahEmpty" class="chart-empty">
+                Data kantor wilayah belum tersedia.
+            </div>
+
+        </div>
+
+        <!-- TREN NASIONAL PER TAHUN - TRIWULAN -->
+        <div class="additional-chart-card">
+
+            <h3 id="trendTitle">Tren Jumlah Napi &amp; Tahanan Berdasarkan Triwulan</h3>
+
+            <div class="additional-chart-wrapper">
+                <canvas id="trendChart"></canvas>
+            </div>
+
+            <div id="trendEmpty" class="chart-empty">
+                Data tren belum tersedia.
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- TABEL REKAP -->
+    <section class="table-section">
+
+        <h3 class="table-title">
+            Tabel Rekap Napi &amp; Tahanan Triwulan Berdasarkan Provinsi
+        </h3>
+
+        <div class="table-filter-info">
+            <span>Tahun - Triwulan / Narapidana / Tahanan / JUMLAH</span>
+            <span id="tableRecordCount">0 Provinsi</span>
+            <button type="button" class="btn-excel" onclick="downloadExcel()">
+                ⬇ Download Excel
+            </button>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="rekap-table" id="rekapTable">
+                <thead id="rekapHead"></thead>
+                <tbody id="rekapBody"></tbody>
+                <tfoot id="rekapFoot"></tfoot>
+            </table>
+
+        </div>
+
+        <div id="tableEmpty" class="table-empty" style="display:none">
+            Tidak ada data untuk filter yang dipilih.
+        </div>
+
+    </section>
+
+</div> <!-- akhir .dashboard -->
+
+
+<!-- DATA DARI DJANGO -->
+{{ dataset.rows|json_script:"dataset-rows" }}
+{{ dataset.headers|json_script:"dataset-headers" }}
+
+
+<script>
+
+    // ========================================
+    // MEMBACA DATA EXCEL DARI DJANGO
+    // ========================================
+    let rows = JSON.parse(
+        document.getElementById("dataset-rows").textContent || "[]"
+    );
+
+    const headers = JSON.parse(
+        document.getElementById("dataset-headers").textContent || "[]"
+    );
+
+    function bersihkan(text) {
+        return String(text ?? "")
+            .replace(/[\u00A0\u200B-\u200D\uFEFF]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function cariHeader(uji) {
+        return headers.find(h => uji(bersihkan(h).toLowerCase()));
+    }
+
+
+    // ========================================
+    // MENENTUKAN KOLOM
+    // ========================================
+    const tahunColumn = cariHeader(h => h === "tahun");
+
+    const triwulanColumn =
+        cariHeader(h => h === "triwulan" || h === "tw") ||
+        cariHeader(h => h.includes("triwulan"));
+
+    const wilayahColumn =
+        cariHeader(h => h === "kantor wilayah") ||
+        cariHeader(h => h.includes("kantor wilayah") || h.includes("kanwil")) ||
+        cariHeader(h => h.includes("wilayah") || h.includes("provinsi"));
+
+    const napiColumn = cariHeader(h =>
+        h.includes("narapidana") || h === "napi"
+    );
+
+    const tahananColumn = cariHeader(h => h.includes("tahanan"));
+
+    const totalColumn = cariHeader(h =>
+        (h.startsWith("jumlah") || h.startsWith("total")) &&
+        !h.includes("narapidana") && !h.includes("tahanan")
+    );
+
+    if (!tahunColumn || !triwulanColumn || !wilayahColumn) {
+        alert(
+            "Kolom Tahun, Triwulan, atau Kantor Wilayah tidak ditemukan.\n\n" +
+            "Dataset: {{ dataset.nama_file|escapejs }}\n\n" +
+            "Header terbaca:\n" + headers.join(" | ")
+        );
+    }
+
+
+    // ========================================
+    // MEMBACA ANGKA & FORMAT PERIODE
+    // ========================================
+    function toNumber(value) {
+        if (typeof value === "number") {
+            return Number.isFinite(value) ? value : 0;
+        }
+
+        if (value === null || value === undefined || value === "") {
+            return 0;
+        }
+
+        let text = String(value).trim();
+
+        if (text.includes(",") && text.includes(".")) {
+            text = text.replace(/\./g, "").replace(",", ".");
+        } else if (text.includes(",")) {
+            text = text.replace(",", ".");
+        }
+
+        text = text.replace(/[^\d.-]/g, "");
+
+        const result = Number(text);
+
+        return Number.isFinite(result) ? result : 0;
+    }
+
+    function formatNumber(value) {
+        return Number(value || 0).toLocaleString("id-ID");
+    }
+
+    const sortId = (a, b) => String(a).localeCompare(String(b), "id", { numeric: true });
+
+    function nomorTw(t) {
+        const s = String(t).trim().toUpperCase().replace(/^TW\s*/, "");
+        const peta = { I: 1, II: 2, III: 3, IV: 4 };
+        return peta[s] || parseInt(s, 10) || 99;
+    }
+
+    const urutTw = (a, b) => (nomorTw(a) - nomorTw(b)) || sortId(a, b);
+
+    function labelTw(t) {
+        const s = String(t).trim();
+        if (!s || s === "-") return s;
+        return /^(IV|III|II|I|[1-4])$/i.test(s) ? "TW " + s.toUpperCase() : s;
+    }
+
+    const urutPeriode = (a, b) => sortId(a.tahun, b.tahun) || urutTw(a.tw, b.tw);
+
+    function nilaiBaris(row) {
+        const napi = napiColumn ? toNumber(row[napiColumn]) : 0;
+        const tahanan = tahananColumn ? toNumber(row[tahananColumn]) : 0;
+
+        let jumlah = totalColumn ? toNumber(row[totalColumn]) : 0;
+        if (jumlah === 0) {
+            jumlah = napi + tahanan;
+        }
+
+        return { napi, tahanan, jumlah };
+    }
+
+
+    // ========================================
+    // MEMBERSIHKAN DATA
+    // ========================================
+    (function () {
+        const labelTotal = /^(grand\s*)?(jumlah|total|sub\s*total|subtotal)$/i;
+
+        rows = rows.filter(row => !headers.some(h =>
+            typeof row[h] === "string" &&
+            labelTotal.test(bersihkan(row[h]))
+        ));
+    })();
+
+    (function () {
+        if (!wilayahColumn) return;
+
+        const kanonik = {};
+
+        rows.forEach(row => {
+            const nilai = row[wilayahColumn];
+            if (nilai === null || nilai === undefined || nilai === "") return;
+
+            const teks = bersihkan(nilai);
+            const kunci = teks.toLowerCase();
+
+            if (!(kunci in kanonik)) kanonik[kunci] = teks;
+            row[wilayahColumn] = kanonik[kunci];
+        });
+    })();
+
+
+    // ========================================
+    // MEMBUAT PILIHAN SLICER
+    // ========================================
+    function uniqueValues(column) {
+        if (!column) return [];
+
+        return [...new Set(
+            rows
+                .map(row => row[column])
+                .filter(value =>
+                    value !== null &&
+                    value !== undefined &&
+                    String(value).trim() !== ""
+                )
+                .map(value => String(value).trim())
+        )].sort(sortId);
+    }
+
+    const tahunValues = uniqueValues(tahunColumn);
+    const twValues = uniqueValues(triwulanColumn).sort(urutTw);
+    const wilayahValues = uniqueValues(wilayahColumn);
+
+    // Tahun default: hanya 1 tahun terbaru yang dipilih saat awal & reset
+    const defaultTahun = tahunValues.length ? tahunValues[tahunValues.length - 1] : null;
+
+    const slicerMeta = {
+        tahunList:    { col: tahunColumn,    prefix: "tahun" },
+        triwulanList: { col: triwulanColumn, prefix: "triwulan" },
+        wilayahList:  { col: wilayahColumn,  prefix: "wilayah" }
+    };
+
+    function createOptions(containerId, values) {
+        const container = document.getElementById(containerId);
+        const meta = slicerMeta[containerId];
+        const column = meta ? meta.col : null;
+
+        container.innerHTML = "";
+
+        values.forEach(value => {
+            const label = document.createElement("div");
+            label.className = "filter-option";
+
+            const left = document.createElement("div");
+            left.className = "option-left";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = value;
+
+            // Khusus Tahun: hanya centang 1 tahun terbaru (tidak dipilih semua).
+            // Untuk Triwulan dan Kantor Wilayah: centang semua.
+            if (containerId === "tahunList") {
+                checkbox.checked = (value === defaultTahun);
+            } else {
+                checkbox.checked = true;
+            }
+
+            checkbox.addEventListener("change", updateDashboard);
+
+            const text = document.createElement("label");
+            text.textContent = containerId === "triwulanList" ? labelTw(value) : value;
+
+            text.addEventListener("click", () => {
+                checkbox.checked = !checkbox.checked;
+                updateDashboard();
+            });
+
+            left.appendChild(checkbox);
+            left.appendChild(text);
+
+            const count = document.createElement("span");
+            count.className = "option-count";
+            count.textContent = column
+                ? rows.filter(row => String(row[column] ?? "").trim() === value).length
+                : 0;
+
+            label.appendChild(left);
+            label.appendChild(count);
+
+            container.appendChild(label);
+        });
+
+        updateSelectedCount(containerId);
+    }
+
+    function getSelected(containerId) {
+        return [...document.querySelectorAll(
+            "#" + containerId + " input:checked"
+        )].map(input => input.value);
+    }
+
+    function updateSelectedCount(containerId) {
+        const selected = getSelected(containerId);
+        const total = document.querySelectorAll("#" + containerId + " input[type='checkbox']").length;
+        const prefix = slicerMeta[containerId].prefix;
+
+        document.getElementById(prefix + "Selected").textContent =
+            selected.length + " dipilih";
+
+        document.getElementById(prefix + "Count").textContent =
+            selected.length;
+
+        const btnText = document.getElementById(prefix + "BtnText");
+        if (btnText) {
+            const nama = btnText.dataset.nama || btnText.textContent;
+            btnText.textContent = (!total || selected.length === total)
+                ? nama
+                : `${nama} (${selected.length})`;
+        }
+    }
+
+    function toggleSelectAll(containerId) {
+        const checkboxes = document.querySelectorAll(
+            "#" + containerId + " input[type='checkbox']"
+        );
+
+        const allChecked = [...checkboxes].every(
+            checkbox => checkbox.checked
+        );
+
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = !allChecked;
+        });
+
+        updateDashboard();
+    }
+
+    function searchOptions(containerId, keyword) {
+        document.querySelectorAll(
+            "#" + containerId + " .filter-option"
+        ).forEach(option => {
+            option.style.display =
+                option.textContent.toLowerCase().includes(keyword.toLowerCase())
+                    ? "flex" : "none";
+        });
+    }
+
+
+    // ========================================
+    // DROPDOWN
+    // ========================================
+    function toggleDropdown(id) {
+        const dropdown = document.getElementById(id);
+        const wasActive = dropdown.classList.contains("active");
+
+        document.querySelectorAll(".dropdown").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        if (!wasActive) {
+            dropdown.classList.add("active");
+        }
+    }
+
+    document.addEventListener("click", function (event) {
+        if (!event.target.closest(".filter-box")) {
+            document.querySelectorAll(".dropdown").forEach(item => {
+                item.classList.remove("active");
+            });
+        }
+    });
+
+
+    // ========================================
+    // WARNA GRAFIK
+    // ========================================
+    const WARNA = {
+        jumlah: "#d68ee8",
+        napi: "#f39a3d",
+        tahanan: "#9b7be8"
+    };
+
+    function formatRb(value) {
+        return (value / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " rb";
+    }
+
+    // Angka di atas setiap batang (9px); yang bertabrakan dinaikkan
+    const angkaBatang = {
+        id: "angkaBatang",
+        afterDatasetsDraw(c) {
+            const ctx = c.ctx;
+            const terpakai = [];
+            ctx.save();
+            ctx.font = "bold 9px " + Chart.defaults.font.family;
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+
+            c.data.labels.forEach((_, i) => {
+                c.data.datasets.forEach((ds, d) => {
+                    if (!c.isDatasetVisible(d) || !(ds.data[i] > 0)) return;
+
+                    const bar = c.getDatasetMeta(d).data[i];
+                    const teks = ds.data[i] >= 1000 ? formatRb(ds.data[i]) : formatNumber(ds.data[i]);
+                    const w = ctx.measureText(teks).width;
+                    let y = bar.y - 3;
+
+                    while (terpakai.some(k =>
+                        Math.abs(k.x - bar.x) < (k.w + w) / 2 + 2 && Math.abs(k.y - y) < 11)) {
+                        y -= 2;
+                    }
+
+                    terpakai.push({ x: bar.x, y, w });
+                    ctx.fillText(teks, bar.x, y);
+                });
+            });
+
+            ctx.restore();
+        }
+    };
+
+    // Angka di atas setiap titik grafik garis (10px)
+    const angkaTitik = {
+        id: "angkaTitik",
+        afterDatasetsDraw(c) {
+            const ctx = c.ctx;
+            ctx.save();
+            ctx.font = "bold 10px " + Chart.defaults.font.family;
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+
+            c.data.datasets.forEach((ds, d) => {
+                if (!c.isDatasetVisible(d)) return;
+
+                c.getDatasetMeta(d).data.forEach((titik, i) => {
+                    const nilai = ds.data[i].y;
+                    const teks = nilai >= 1000 ? formatRb(nilai) : formatNumber(nilai);
+                    ctx.fillText(teks, titik.x, titik.y - 7);
+                });
+            });
+
+            ctx.restore();
+        }
+    };
+
+    function opsiSumbu(ukuranFont) {
+        return {
+            ticks: {
+                color: "white",
+                font: { size: ukuranFont },
+                callback: value => value === 0 ? "0" : formatRb(value)
+            },
+            grid: { color: "rgba(255,255,255,0.25)" }
+        };
+    }
+
+
+    // ========================================
+    // DASHBOARD
+    // ========================================
+    let topWilayahChart = null;
+    let trendChart = null;
+    let lastFilteredRows = rows.slice();
+    let rekapTerakhir = null;
+
+    function updateDashboard() {
+        updateSelectedCount("tahunList");
+        updateSelectedCount("triwulanList");
+        updateSelectedCount("wilayahList");
+
+        const selectedYears = getSelected("tahunList");
+        const selectedTw = getSelected("triwulanList");
+        const selectedRegions = getSelected("wilayahList");
+
+        const filteredRows = rows.filter(row => {
+            const year = String(row[tahunColumn] ?? "").trim();
+            const tw = String(row[triwulanColumn] ?? "").trim();
+            const region = String(row[wilayahColumn] ?? "").trim();
+
+            return selectedYears.includes(year) &&
+                   selectedTw.includes(tw) &&
+                   selectedRegions.includes(region);
+        });
+
+        lastFilteredRows = filteredRows;
+
+        if (typeof window.updateMap === "function") {
+            window.updateMap(filteredRows);
+        }
+
+        // TOTAL NAPI & TAHANAN
+        const total = filteredRows.reduce(
+            (sum, row) => sum + nilaiBaris(row).jumlah, 0
+        );
+
+        document.getElementById("totalNapiTahanan").textContent =
+            formatNumber(total);
+
+        // JUMLAH WILAYAH
+        const uniqueRegions = new Set(
+            filteredRows
+                .map(row => String(row[wilayahColumn] ?? "").trim())
+                .filter(Boolean)
+        );
+
+        document.getElementById("totalWilayah").textContent =
+            formatNumber(uniqueRegions.size);
+
+        buatGrafikWilayah(filteredRows);
+        buatGrafikTren(filteredRows);
+        buatTabelRekap(filteredRows);
+    }
+
+
+    // ========================================
+    // 10 KANTOR WILAYAH TERBANYAK
+    // ========================================
+    function bungkusLabel(teks, maksKarakter) {
+        const baris = [];
+        let sekarang = "";
+
+        String(teks).replace(/\//g, "/ ").split(/\s+/).filter(Boolean).forEach(kata => {
+            const coba = sekarang ? sekarang + " " + kata : kata;
+            if (coba.length <= maksKarakter) {
+                sekarang = coba;
+                return;
+            }
+            if (sekarang) baris.push(sekarang);
+            while (kata.length > maksKarakter) {
+                baris.push(kata.slice(0, maksKarakter - 1) + "-");
+                kata = kata.slice(maksKarakter - 1);
+            }
+            sekarang = kata;
+        });
+        if (sekarang) baris.push(sekarang);
+
+        if (baris.length > 4) {
+            baris.length = 4;
+            baris[3] += "…";
+        }
+        return baris;
+    }
+
+    function buatGrafikWilayah(filteredRows) {
+        const grouped = {};
+
+        filteredRows.forEach(row => {
+            const wilayah = String(row[wilayahColumn] ?? "").trim();
+            if (!wilayah) return;
+
+            const n = nilaiBaris(row);
+
+            if (!grouped[wilayah]) {
+                grouped[wilayah] = { jumlah: 0, napi: 0, tahanan: 0 };
+            }
+
+            grouped[wilayah].jumlah += n.jumlah;
+            grouped[wilayah].napi += n.napi;
+            grouped[wilayah].tahanan += n.tahanan;
+        });
+
+        const sorted = Object.entries(grouped)
+            .sort((a, b) => b[1].jumlah - a[1].jumlah)
+            .slice(0, 10);
+
+        const canvas = document.getElementById("topWilayahChart");
+        const empty = document.getElementById("topWilayahEmpty");
+
+        const hasData = sorted.some(item => item[1].jumlah > 0);
+
+        canvas.style.display = hasData ? "block" : "none";
+        empty.style.display = hasData ? "none" : "block";
+
+        if (topWilayahChart) {
+            topWilayahChart.destroy();
+            topWilayahChart = null;
+        }
+
+        if (!hasData) return;
+
+        topWilayahChart = new Chart(canvas, {
+            type: "bar",
+            plugins: [angkaBatang],
+            data: {
+                labels: sorted.map(item => item[0]),
+                datasets: [
+                    {
+                        label: "JUMLAH",
+                        data: sorted.map(item => item[1].jumlah),
+                        backgroundColor: WARNA.jumlah
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                // arahkan di mana saja pada kolom wilayah: nilainya tampil
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx =>
+                                ctx.dataset.label + ": " + formatNumber(ctx.raw)
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: "white",
+                            font: { size: 10 },
+                            maxRotation: 0,
+                            minRotation: 0,
+                            autoSkip: false,
+                            callback: function (value) {
+                                const jatah = this.chart.width / sorted.length;
+                                const maks = Math.max(8, Math.floor(jatah / 6.4));
+                                return bungkusLabel(this.getLabelForValue(value), maks);
+                            }
+                        },
+                        grid: { display: false }
+                    },
+                    y: Object.assign({ beginAtZero: true, grace: "15%" }, opsiSumbu(10))
+                }
+            }
+        });
+    }
+
+
+    // ========================================
+    // TREN NASIONAL PER TAHUN - TRIWULAN
+    // ========================================
+    function buatGrafikTren(filteredRows) {
+        const canvas = document.getElementById("trendChart");
+        const empty = document.getElementById("trendEmpty");
+
+        const periodMap = new Map();
+        const grouped = {};
+
+        filteredRows.forEach(row => {
+            const tahun = String(row[tahunColumn] ?? "").trim();
+            const tw = String(row[triwulanColumn] ?? "").trim();
+            if (!tahun || !tw) return;
+
+            const key = `${tahun}|||${tw}`;
+            if (!periodMap.has(key)) {
+                periodMap.set(key, {
+                    key,
+                    tahun,
+                    tw,
+                    label: `${tahun} - ${labelTw(tw)}`
+                });
+            }
+
+            const n = nilaiBaris(row);
+
+            if (!grouped[key]) {
+                grouped[key] = { jumlah: 0, napi: 0, tahanan: 0 };
+            }
+
+            grouped[key].jumlah += n.jumlah;
+            grouped[key].napi += n.napi;
+            grouped[key].tahanan += n.tahanan;
+        });
+
+        const periods = [...periodMap.values()].sort(urutPeriode);
+        const labels = periods.map(p => p.label);
+
+        const hasData = periods.some(p => grouped[p.key].jumlah > 0);
+
+        canvas.style.display = hasData ? "block" : "none";
+        empty.style.display = hasData ? "none" : "block";
+
+        if (trendChart) {
+            trendChart.destroy();
+            trendChart = null;
+        }
+
+        if (!hasData) return;
+
+        const garis = (label, warna, key, sumbu) => ({
+            label: label,
+            data: periods.map((p, x) => ({ x, y: grouped[p.key][key] })),
+            borderColor: warna,
+            backgroundColor: warna,
+            pointBackgroundColor: warna,
+            pointRadius: 4,
+            borderWidth: 2,
+            cubicInterpolationMode: "monotone",
+            yAxisID: sumbu
+        });
+
+        // Jarak kiri/kanan garis, dalam satuan jarak antarperiode (perkecil/perbesar di sini)
+        const jarak = labels.length > 1 ? 0.15 : 0.5;
+
+        trendChart = new Chart(canvas, {
+            type: "line",
+            plugins: [angkaTitik],
+            data: {
+                labels: labels,
+                datasets: [
+                    garis("JUMLAH", "#e5534b", "jumlah", "y")
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { right: 20 } },
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: items => items.length ? labels[items[0].dataIndex] : "",
+                            label: ctx =>
+                                ctx.dataset.label + ": " + formatNumber(ctx.parsed.y)
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        type: "linear",
+                        min: -jarak,
+                        max: labels.length - 1 + jarak,
+                        afterBuildTicks: axis => { axis.ticks = labels.map((_, i) => ({ value: i })); },
+                        ticks: { color: "white", font: { size: 10 }, callback: value => labels[value] },
+                        grid: { color: "rgba(255,255,255,0.15)" }
+                    },
+                    y: Object.assign({
+                        type: "linear",
+                        position: "left",
+                        beginAtZero: true,
+                        grace: "10%",
+                        title: { display: true, text: "JUMLAH", color: "white", font: { size: 10 } }
+                    }, opsiSumbu(10))
+                }
+            }
+        });
+    }
+
+
+    // ========================================
+    // RESET FILTER
+    // ========================================
+    function resetFilter() {
+        // Tahun kembali ke 1 tahun default saja
+        document.querySelectorAll("#tahunList input[type='checkbox']").forEach(input => {
+            input.checked = (input.value === defaultTahun);
+        });
+
+        // Triwulan & Kantor Wilayah kembali dipilih semua
+        document.querySelectorAll("#triwulanList input[type='checkbox'], #wilayahList input[type='checkbox']").forEach(input => {
+            input.checked = true;
+        });
+
+        document.querySelectorAll(".search-box").forEach(input => {
+            input.value = "";
+        });
+
+        document.querySelectorAll(".filter-option").forEach(option => {
+            option.style.display = "flex";
+        });
+
+        updateDashboard();
+
+        if (typeof window.resetMapView === "function") {
+            window.resetMapView();
+        }
+    }
+
+
+    // ========================================
+    // TABEL REKAP PER KANTOR WILAYAH x (TAHUN - TRIWULAN)
+    // ========================================
+    const SUBKOLOM = ["Narapidana", "Tahanan", "JUMLAH"];
+
+    // Menggabungkan periode yang tahunnya sama (periods sudah urut per tahun)
+    function kelompokTahun(periods) {
+        const grup = [];
+        periods.forEach(p => {
+            const akhir = grup[grup.length - 1];
+            if (akhir && akhir.tahun === p.tahun) akhir.jumlah++;
+            else grup.push({ tahun: p.tahun, jumlah: 1 });
+        });
+        return grup;
+    }
+
+    function buatTabelRekap(filteredRows) {
+        const thead = document.getElementById("rekapHead");
+        const tbody = document.getElementById("rekapBody");
+        const tfoot = document.getElementById("rekapFoot");
+        const empty = document.getElementById("tableEmpty");
+
+        thead.innerHTML = "";
+        tbody.innerHTML = "";
+        tfoot.innerHTML = "";
+
+        rekapTerakhir = null;
+
+        const periodMap = new Map();
+        const regionSet = new Set();
+
+        filteredRows.forEach(row => {
+            const year = String(row[tahunColumn] ?? "").trim();
+            const tw = String(row[triwulanColumn] ?? "").trim();
+            const region = String(row[wilayahColumn] ?? "").trim();
+
+            if (region) regionSet.add(region);
+            if (year && tw) {
+                const key = `${year}|||${tw}`;
+                if (!periodMap.has(key)) {
+                    periodMap.set(key, {
+                        key,
+                        tahun: year,
+                        tw,
+                        label: `${year} - ${labelTw(tw)}`
+                    });
+                }
+            }
+        });
+
+        const periods = [...periodMap.values()].sort(urutPeriode);
+        const regions = [...regionSet].sort((a, b) => a.localeCompare(b, "id"));
+
+        document.getElementById("tableRecordCount").textContent =
+            regions.length + " Provinsi";
+
+        if (periods.length === 0 || regions.length === 0) {
+            empty.style.display = "block";
+            return;
+        }
+
+        empty.style.display = "none";
+
+        // ----- Header periode (Tahun - Triwulan) -----
+        const headerPeriod = document.createElement("tr");
+
+        const wilayahHeader = document.createElement("th");
+        wilayahHeader.rowSpan = 3;
+        wilayahHeader.style.setProperty("text-align", "left", "important");
+        wilayahHeader.style.verticalAlign = "middle";
+        wilayahHeader.textContent = "Provinsi";
+        headerPeriod.appendChild(wilayahHeader);
+
+        const buatTh = (teks, lebar) => {
+            const th = document.createElement("th");
+            th.colSpan = lebar;
+            th.textContent = teks;
+            th.style.textAlign = "center";
+            return th;
+        };
+
+        // Baris 1: Tahun (memanjang menaungi triwulannya)
+        kelompokTahun(periods).forEach(g => {
+            headerPeriod.appendChild(buatTh(g.tahun, g.jumlah * 3));
+        });
+
+        thead.appendChild(headerPeriod);
+
+        // Baris 2: Triwulan
+        const headerTw = document.createElement("tr");
+        periods.forEach(p => {
+            headerTw.appendChild(buatTh(labelTw(p.tw), 3));
+        });
+        thead.appendChild(headerTw);
+
+        // ----- Header subkolom -----
+        const headerSub = document.createElement("tr");
+
+        periods.forEach(() => {
+            SUBKOLOM.forEach(name => {
+                const th = document.createElement("th");
+                th.textContent = name;
+                headerSub.appendChild(th);
+            });
+        });
+
+        thead.appendChild(headerSub);
+
+        // ----- Mengelompokkan data -----
+        const grouped = {};
+
+        filteredRows.forEach(row => {
+            const year = String(row[tahunColumn] ?? "").trim();
+            const tw = String(row[triwulanColumn] ?? "").trim();
+            const region = String(row[wilayahColumn] ?? "").trim();
+
+            if (!year || !tw || !region) return;
+
+            const key = `${year}|||${tw}`;
+
+            if (!grouped[region]) grouped[region] = {};
+            if (!grouped[region][key]) {
+                grouped[region][key] = { napi: 0, tahanan: 0, jumlah: 0 };
+            }
+
+            const n = nilaiBaris(row);
+
+            grouped[region][key].napi += n.napi;
+            grouped[region][key].tahanan += n.tahanan;
+            grouped[region][key].jumlah += n.jumlah;
+        });
+
+        // ----- Total keseluruhan per periode -----
+        const totals = {};
+
+        periods.forEach(p => {
+            totals[p.key] = { napi: 0, tahanan: 0, jumlah: 0 };
+
+            regions.forEach(region => {
+                const d = grouped[region] && grouped[region][p.key];
+                if (!d) return;
+                totals[p.key].napi += d.napi;
+                totals[p.key].tahanan += d.tahanan;
+                totals[p.key].jumlah += d.jumlah;
+            });
+        });
+
+        rekapTerakhir = { periods, regions, grouped, totals };
+
+        // ----- Baris tabel -----
+        regions.forEach(region => {
+            const tr = document.createElement("tr");
+
+            const regionCell = document.createElement("td");
+            regionCell.textContent = region;
+            tr.appendChild(regionCell);
+
+            periods.forEach(p => {
+                const d = (grouped[region] && grouped[region][p.key]) ||
+                          { napi: 0, tahanan: 0, jumlah: 0 };
+
+                [d.napi, d.tahanan, d.jumlah].forEach(value => {
+                    const td = document.createElement("td");
+                    td.textContent = formatNumber(value);
+                    tr.appendChild(td);
+                });
+            });
+
+            tbody.appendChild(tr);
+        });
+
+        // ----- Baris total -----
+        const trTotal = document.createElement("tr");
+
+        const totalLabel = document.createElement("td");
+        totalLabel.textContent = "Total keseluruhan";
+        trTotal.appendChild(totalLabel);
+
+        periods.forEach(p => {
+            const t = totals[p.key];
+
+            [t.napi, t.tahanan, t.jumlah].forEach(value => {
+                const td = document.createElement("td");
+                td.textContent = formatNumber(value);
+                trTotal.appendChild(td);
+            });
+        });
+
+        tfoot.appendChild(trTotal);
+    }
+
+
+    // ========================================
+    // DOWNLOAD EXCEL (DATA SESUAI FILTER)
+    // ========================================
+    function downloadExcel() {
+        if (window.CAN_DOWNLOAD === false) {
+            alert("Akun Anda tidak memiliki izin untuk mengunduh data.");
+            return;
+        }
+
+        if (typeof XLSX === "undefined") {
+            alert(
+                "Library Excel gagal dimuat. " +
+                "Periksa koneksi internet lalu muat ulang halaman."
+            );
+            return;
+        }
+
+        if (!rekapTerakhir || !rekapTerakhir.periods.length) {
+            alert("Tidak ada data untuk diunduh dengan filter saat ini.");
+            return;
+        }
+
+        const { periods, regions, grouped, totals } = rekapTerakhir;
+
+        // ----- Sheet 1: rekap per kantor wilayah -----
+        const baris1 = ["Provinsi"];
+        const baris2 = [""];
+        const baris3 = [""];
+        const merges = [{ s: { r: 0, c: 0 }, e: { r: 2, c: 0 } }];
+
+        periods.forEach((p, i) => {
+            const tahunBaru = i === 0 || periods[i - 1].tahun !== p.tahun;
+            baris1.push(tahunBaru ? p.tahun : "", "", "");
+            baris2.push(labelTw(p.tw), "", "");
+            baris3.push(...SUBKOLOM);
+            merges.push({
+                s: { r: 1, c: 1 + i * 3 },
+                e: { r: 1, c: 3 + i * 3 }
+            });
+        });
+
+        let kolom = 1;
+        kelompokTahun(periods).forEach(g => {
+            merges.push({
+                s: { r: 0, c: kolom },
+                e: { r: 0, c: kolom + g.jumlah * 3 - 1 }
+            });
+            kolom += g.jumlah * 3;
+        });
+
+        const aoa = [baris1, baris2, baris3];
+
+        regions.forEach(region => {
+            const baris = [region];
+
+            periods.forEach(p => {
+                const d = (grouped[region] && grouped[region][p.key]) ||
+                          { napi: 0, tahanan: 0, jumlah: 0 };
+                baris.push(d.napi, d.tahanan, d.jumlah);
+            });
+
+            aoa.push(baris);
+        });
+
+        const barisTotal = ["Total keseluruhan"];
+
+        periods.forEach(p => {
+            const t = totals[p.key];
+            barisTotal.push(t.napi, t.tahanan, t.jumlah);
+        });
+
+        aoa.push(barisTotal);
+
+        const ws1 = XLSX.utils.aoa_to_sheet(aoa);
+
+        ws1["!merges"] = merges;
+        ws1["!cols"] = [{ wch: 30 }].concat(
+            periods.flatMap(() => [{ wch: 11 }, { wch: 9 }, { wch: 10 }])
+        );
+
+        // ----- Sheet 2: data mentah yang lolos filter -----
+        const aoa2 = [headers].concat(
+            lastFilteredRows.map(row => headers.map(h => row[h] ?? ""))
+        );
+
+        const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+
+        ws2["!cols"] = headers.map(h => ({
+            wch: Math.max(10, String(h).length + 2)
+        }));
+
+        const wb = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(wb, ws1, "Rekap per Provinsi TW");
+        XLSX.utils.book_append_sheet(wb, ws2, "Data Terfilter");
+
+        const rentang = periods.length > 1
+            ? `${periods[0].label}_sd_${periods[periods.length - 1].label}`
+            : (periods[0]?.label || "Semua");
+
+        XLSX.writeFile(
+            wb, `Rekap_Napi_Tahanan_per_Provinsi_TW_${rentang.replace(/\s+/g, "_")}.xlsx`
+        );
+    }
+
+
+    // ========================================
+    // JALANKAN DASHBOARD
+    // ========================================
+    createOptions("tahunList", tahunValues);
+    createOptions("triwulanList", twValues);
+    createOptions("wilayahList", wilayahValues);
+
+    updateDashboard();
+
+</script>
+
+
+<!-- LEAFLET JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// ========================================
+// PETA INDONESIA - TERHUBUNG KE SLICER
+// ========================================
+function normalizeProvince(name) {
+    const value = String(name || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^provinsi\s+/, "")
+        .replace(/\s+/g, " ");
+
+    const aliases = {
+        "di yogyakarta": "yogyakarta",
+        "daerah istimewa yogyakarta": "yogyakarta",
+        "dki jakarta": "jakarta",
+        "jakarta raya": "jakarta",
+        "kepulauan bangka belitung": "bangka belitung",
+        "kep. bangka belitung": "bangka belitung",
+        "daerah istimewa aceh": "aceh",
+        "nanggroe aceh darussalam": "aceh"
+    };
+
+    return aliases[value] || value;
+}
+
+function getMapColor(value) {
+    if (value <= 0) return "#d1d5db";
+    if (value <= 10000) return "#4278ed";
+    if (value <= 30000) return "#32ad68";
+    if (value <= 60000) return "#ffd331";
+    return "#e34444";
+}
+
+function mapFormat(value) {
+    return Number(value || 0).toLocaleString("id-ID");
+}
+
+function getProvinceName(feature) {
+    const p = feature && feature.properties ? feature.properties : {};
+    return p.name || p.NAME_1 || p.Propinsi || p.provinsi || p.PROVINSI || "";
+}
+
+const indonesiaMap = L.map("mapIndonesia", {
+    zoomControl: true,
+    scrollWheelZoom: true,
+    minZoom: 3,
+    maxZoom: 8
+});
+
+let indonesiaLayer = null;
+let latestMapRows = Array.isArray(lastFilteredRows) ? lastFilteredRows : [];
+
+window.resetMapView = function () {
+    if (!indonesiaLayer) return;
+
+    indonesiaMap.closePopup();
+    indonesiaMap.fitBounds(indonesiaLayer.getBounds(), {
+        padding: [25, 25],
+        animate: true
+    });
+};
+
+window.updateMap = function (filteredRows) {
+    latestMapRows = Array.isArray(filteredRows) ? filteredRows : [];
+
+    if (!indonesiaLayer) return;
+
+    const provinceData = {};
+
+    latestMapRows.forEach(row => {
+        const rawRegion = String(row[wilayahColumn] ?? "").trim();
+
+        if (!rawRegion || rawRegion.toLowerCase().includes("mabes")) return;
+
+        const key = normalizeProvince(rawRegion);
+
+        if (!provinceData[key]) {
+            provinceData[key] = { jumlah: 0, napi: 0, tahanan: 0 };
+        }
+
+        const n = nilaiBaris(row);
+
+        provinceData[key].jumlah += n.jumlah;
+        provinceData[key].napi += n.napi;
+        provinceData[key].tahanan += n.tahanan;
+    });
+
+    indonesiaLayer.eachLayer(layer => {
+        const provinceName = getProvinceName(layer.feature);
+        const data = provinceData[normalizeProvince(provinceName)];
+
+        const jumlah = data ? data.jumlah : 0;
+        const napi = data ? data.napi : 0;
+        const tahanan = data ? data.tahanan : 0;
+
+        const provinceStyle = {
+            fillColor: getMapColor(jumlah),
+            weight: 1.5,
+            opacity: 1,
+            color: "#ffffff",
+            fillOpacity: 1
+        };
+
+        layer._mapBaseStyle = provinceStyle;
+        layer.setStyle(provinceStyle);
+
+        layer.setPopupContent(
+            "<strong>" + provinceName + "</strong><hr>" +
+            "Jumlah: " + mapFormat(jumlah) + "<br>" +
+            "Narapidana: " + mapFormat(napi) + "<br>" +
+            "Tahanan: " + mapFormat(tahanan)
+        );
+    });
+};
+
+const geojsonUrl = "{% static 'dashboard/geojson/provinsi.geojson' %}";
+
+fetch(geojsonUrl)
+    .then(response => {
+        if (!response.ok) {
+            throw new Error("GeoJSON tidak ditemukan: " + response.status);
+        }
+        return response.json();
+    })
+    .then(geojson => {
+        indonesiaLayer = L.geoJSON(geojson, {
+            style: function () {
+                return {
+                    fillColor: "#d1d5db",
+                    weight: 1.5,
+                    opacity: 1,
+                    color: "#ffffff",
+                    fillOpacity: 1
+                };
+            },
+            onEachFeature: function (feature, layer) {
+                const name = getProvinceName(feature);
+
+                layer.bindPopup("<strong>" + name + "</strong><br>Memuat data...");
+                layer.bindTooltip(name);
+
+                layer.on({
+                    mouseover: function (event) {
+                        event.target.setStyle({
+                            weight: 3,
+                            color: "#173b5c",
+                            fillOpacity: 1
+                        });
+                        event.target.bringToFront();
+                    },
+                    mouseout: function (event) {
+                        if (event.target._mapBaseStyle) {
+                            event.target.setStyle(event.target._mapBaseStyle);
+                        }
+                    }
+                });
+            }
+        }).addTo(indonesiaMap);
+
+        indonesiaMap.fitBounds(indonesiaLayer.getBounds(), { padding: [25, 25] });
+
+        window.updateMap(latestMapRows);
+
+        setTimeout(() => indonesiaMap.invalidateSize(), 100);
+
+        const legend = L.control({ position: "bottomleft" });
+
+        legend.onAdd = function () {
+            const div = L.DomUtil.create("div", "map-legend");
+
+            div.innerHTML =
+                "<h4>Jumlah Napi &amp; Tahanan</h4>" +
+                "<div class='legend-item'><span class='legend-color' style='background:#d1d5db'></span>Tidak ada data</div>" +
+                "<div class='legend-item'><span class='legend-color' style='background:#4278ed'></span>1 – 10.000</div>" +
+                "<div class='legend-item'><span class='legend-color' style='background:#32ad68'></span>10.001 – 30.000</div>" +
+                "<div class='legend-item'><span class='legend-color' style='background:#ffd331'></span>30.001 – 60.000</div>" +
+                "<div class='legend-item'><span class='legend-color' style='background:#e34444'></span>Lebih dari 60.000</div>";
+
+            L.DomEvent.disableClickPropagation(div);
+
+            return div;
+        };
+
+        legend.addTo(indonesiaMap);
+
+        const resetControl = L.control({ position: "topleft" });
+
+        resetControl.onAdd = function () {
+            const bar = L.DomUtil.create("div", "leaflet-bar leaflet-control");
+            const btn = L.DomUtil.create("a", "map-reset-btn", bar);
+
+            btn.href = "#";
+            btn.title = "Kembali ke tengah";
+            btn.setAttribute("role", "button");
+            btn.setAttribute("aria-label", "Kembali ke tengah");
+            btn.innerHTML =
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+                'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+
+            L.DomEvent.disableClickPropagation(bar);
+            L.DomEvent.on(btn, "click", function (event) {
+                L.DomEvent.preventDefault(event);
+                window.resetMapView();
+            });
+
+            return bar;
+        };
+
+        resetControl.addTo(indonesiaMap);
+    })
+    .catch(error => {
+        console.error("Gagal memuat peta:", error);
+        document.getElementById("mapIndonesia").innerHTML =
+            "<p style='padding:30px;color:#333;text-align:center'>" +
+            "Peta gagal dimuat. Periksa file GeoJSON dan lokasi static.</p>";
+    });
+</script>
+
+<script>
+// Header rekap 3 baris tetap diam saat di-scroll: tiap baris ditempel di bawah baris sebelumnya
+(function () {
+    const table = document.querySelector(".rekap-table");
+    if (!table) return;
+
+    function aturHeader() {
+        let atas = 0;
+        table.querySelectorAll("thead tr").forEach((tr, baris) => {
+            tr.querySelectorAll("th").forEach(th => {
+                th.style.setProperty("position", "sticky", "important");
+                th.style.setProperty("top", atas + "px", "important");
+                th.style.zIndex = th.rowSpan > 1 ? "6" : "5";
+                // di baris 2 dan 3 tidak ada kolom label, jadi jangan menempel di kiri
+                if (baris > 0) th.style.setProperty("left", "auto", "important");
+            });
+            atas += tr.getBoundingClientRect().height;
+        });
+    }
+
+    new MutationObserver(aturHeader).observe(table, { childList: true, subtree: true });
+    if (window.ResizeObserver) new ResizeObserver(aturHeader).observe(table);
+    aturHeader();
+})();
+</script>
+
+</body>
+</html>

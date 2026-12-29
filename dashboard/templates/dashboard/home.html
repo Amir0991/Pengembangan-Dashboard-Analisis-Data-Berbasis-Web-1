@@ -1,0 +1,218 @@
+{% extends 'dashboard/layout.html' %}
+{% load static %}
+
+{% block title %}Portal Badan Narkotika Nasional{% endblock %}
+
+{% block content %}
+
+<header class="header">
+    <h1>Badan Narkotika Nasional Republik Indonesia</h1>
+    <h2>Portal Ringkasan dan Navigasi ke Seluruh Dashboard Bidang</h2>
+    <img src="{% static 'dashboard/images/logo-bnn.png' %}" alt="Logo BNN" class="logo">
+</header>
+
+{% if is_superadmin and pending_count %}
+<a href="{% url 'persetujuan' %}" class="alert-banner">
+    <strong>{{ pending_count }}</strong> permintaan akses menunggu persetujuan Anda. Buka halaman persetujuan
+</a>
+{% endif %}
+
+<section class="bidang-container">
+
+    <div class="bidang-card">
+        <div class="bidang-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3.5 3.5 0 006 0L5 7zM19 7l-3 7a3.5 3.5 0 006 0l-3-7z"/></svg>
+        </div>
+        <h3>Bidang Pemberantasan</h3>
+        <p>
+            Data penindakan dan pengungkapan kasus tindak pidana narkotika,
+            jumlah tersangka, wilayah, klasifikasi jenis narkoba, dan profil
+            tersangka.
+        </p>
+        <a href="{% if dataset_utama %}{% url 'detail' dataset_utama.id %}{% else %}#{% endif %}"
+           class="btn btn-primary{% if not dataset_utama %} is-disabled{% endif %}">
+            Buka Dashboard
+        </a>
+    </div>
+
+    <div class="bidang-card">   <!-- hapus "is-soon" -->
+        <div class="bidang-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.6-7 10-7 10z"/></svg>
+        </div>
+        <h3>Bidang Rehabilitasi</h3>
+        <p>
+            Data layanan rehabilitasi: jumlah pasien per provinsi dan tahun,
+            jenis narkoba, jenis kelamin, kelompok usia, dan fasilitas layanan.
+        </p>
+        <a href="{% if dataset_rehabilitasi %}{% url 'rehabilitasi' dataset_rehabilitasi.id %}{% else %}#{% endif %}"
+           class="btn btn-primary{% if not dataset_rehabilitasi %} is-disabled{% endif %}">
+            Buka Dashboard
+        </a>
+    </div>
+
+    <div class="bidang-card">
+        <div class="bidang-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/></svg>
+        </div>
+        <h3>Bidang Pencegahan</h3>
+        <p>
+            Data kegiatan KIE Keliling P4GN: jumlah kegiatan dan peserta
+            per provinsi dan tahun.
+        </p>
+        <a href="{% if dataset_pencegahan %}{% url 'pencegahan' dataset_pencegahan.id %}{% else %}#{% endif %}"
+           class="btn btn-primary{% if not dataset_pencegahan %} is-disabled{% endif %}">
+            Buka Dashboard
+        </a>
+    </div>
+
+    <div class="bidang-card">
+        <div class="bidang-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 20v-1.5a3.5 3.5 0 00-3.5-3.5h-7A3.5 3.5 0 003 18.5V20M10 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM21 20v-1.5a3.5 3.5 0 00-2.5-3.3M16 4.2a3.5 3.5 0 010 6.6"/></svg>
+        </div>
+        <h3>Bidang Pemberdayaan Masyarakat</h3>
+        <p>
+            Data kegiatan pemberdayaan masyarakat per provinsi dan tahun,
+            lengkap dengan peta, tren, dan tabel rekap.
+        </p>
+        <a href="{% if dataset_pemberdayaan %}{% url 'pemberdayaan' dataset_pemberdayaan.id %}{% else %}#{% endif %}"
+           class="btn btn-primary{% if not dataset_pemberdayaan %} is-disabled{% endif %}">
+            Buka Dashboard
+        </a>
+    </div>
+
+    <div class="bidang-card is-soon" style="display: none;">
+        <div class="bidang-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6a1 1 0 011 1v1H8V5a1 1 0 011-1zM8 6H6a1 1 0 00-1 1v13a1 1 0 001 1h12a1 1 0 001-1V7a1 1 0 00-1-1h-2M9 12h6M9 16h6"/></svg>
+        </div>
+        <h3>Napi dan Tahanan</h3>
+        <p>Konten dashboard akan ditambahkan kemudian.</p>
+        <span class="btn btn-ghost is-disabled">Segera Hadir</span>
+    </div>
+
+</section>
+
+
+{% if role == 'pimpinan' %}
+{% include 'dashboard/_tentang_aplikasi.html' %}
+{% else %}
+{% include 'dashboard/_popup_unduh.html' %}
+<section class="panel" id="data-impor">
+
+    <div class="panel-head">
+        <div>
+            <h2>Data yang Sudah Diimpor</h2>
+            <p class="muted">Daftar dataset yang telah dimasukkan ke dalam sistem.</p>
+        </div>
+        <div class="stat-inline">
+            <span class="muted">Total Dataset</span>
+            <strong>{{ jumlah_data }}</strong>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table class="tbl">
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Nama File</th>
+                    <th>Bidang</th>
+                    <th>Tipe</th>
+                    <th>Tanggal Upload</th>
+                    <th class="col-aksi">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for data in datasets %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td title="{{ data.nama_file }}">{{ data.nama_tampil }}</td>
+                    <td>{{ data.bidang_nama|default:"-" }}</td>
+                    <td><span class="badge">{{ data.tipe_file }}</span></td>
+                    <td>{{ data.tanggal_upload|date:"d-m-Y H:i" }}</td>
+                    <td class="col-aksi">
+                        <div class="aksi">
+                           <!-- <a href="{% url 'detail' data.id %}" class="btn btn-sm btn-primary">Lihat Grafik</a>
+                        -->
+                            {% if can_download %}
+                            <a href="{% url 'unduh_dataset' data.id %}" class="btn btn-sm btn-ghost">Unduh</a>
+                            {% endif %}
+
+                            {% if can_edit %}
+                            <a href="{% url 'edit_dataset' data.id %}" class="btn btn-sm btn-ghost">Edit</a>
+                            {% endif %}
+
+                            {% if can_delete %}
+                            <form method="post" action="{% url 'hapus_dataset' data.id %}"
+                                  onsubmit="return confirm('Yakin ingin menghapus dataset ini beserta seluruh sheetnya?')">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="empty-data">Belum ada dataset yang diunggah.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</section>
+{% endif %}
+
+
+{% if can_upload %}
+<section class="panel" id="upload">
+
+    <div class="panel-head">
+        <div>
+            <h2>Upload File Dataset</h2>
+            <p class="muted">Pilih bidang, lalu unggah file Excel (.xlsx / .xls) atau PDF, maksimal 10 MB. File Excel harus memuat sheet wajib bidang yang dipilih.</p>
+        </div>
+    </div>
+
+    <form method="post" action="{% url 'upload' %}" enctype="multipart/form-data" class="upload-form">
+        {% csrf_token %}
+        <select name="bidang" id="pilihBidang" class="input" aria-label="Bidang" required>
+            {% for b in bidang_list %}
+            <option value="{{ b.kode }}" data-wajib="{{ b.wajib }}" data-opsional="{{ b.opsional }}">{{ b.nama }}</option>
+            {% endfor %}
+        </select>
+        <input type="file" name="file" accept=".pdf,.xlsx,.xls" required class="input">
+        <button type="submit" class="btn btn-primary">Upload dan Proses Data</button>
+    </form>
+
+    <p class="muted" id="infoSheet" style="display:none"></p>
+
+</section>
+{% endif %}
+
+<footer class="footer">
+    <p>By Amir & Farhan © 2026 Badan Narkotika Nasional Republik Indonesia</p>
+</footer>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var pilih = document.getElementById("pilihBidang");
+    var info = document.getElementById("infoSheet");
+    if (!pilih || !info) return;
+
+    function perbarui() {
+        var opsi = pilih.options[pilih.selectedIndex];
+        var teks = "Sheet wajib: " + opsi.dataset.wajib + ".";
+        if (opsi.dataset.opsional) {
+            teks += " Sheet opsional: " + opsi.dataset.opsional + ".";
+        }
+        info.textContent = teks + " (Pilihan bidang hanya berlaku untuk file Excel.)";
+    }
+
+    pilih.addEventListener("change", perbarui);
+    perbarui();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,1147 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Bidang Pemberantasan - Tindak Pidana Pencucian Uang</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-treemap@4.2.2/dist/chartjs-chart-treemap.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/tindak_pidana.css' %}">
+    {% include 'dashboard/_head_theme.html' %}
+</head>
+
+<body class="app-body role-{{ role }}">
+{% include 'dashboard/_sidebar.html' %}
+
+<div class="dashboard">
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <h1>TINDAK PIDANA PENCUCIAN UANG</h1>
+
+        <h2>Badan Narkotika Nasional Republik Indonesia</h2>
+
+        <img src="{% static 'dashboard/images/logo-bnn.png' %}"
+             class="logo"
+             alt="Logo BNN">
+
+    </header>
+
+
+    <!-- NAVIGASI -->
+
+    <div class="navigation">
+
+        <div class="page-label">
+            BIDANG PEMBERANTASAN — TPPU
+        </div>
+
+        <div class="nav-buttons">
+
+            <button class="btn-home"
+                    onclick="location.href='/'">
+                Halaman Utama
+            </button>
+
+            <button class="btn-reset"
+                    onclick="resetFilter()">
+                Reset Filter
+            </button>
+           <!-- <button type="button"
+        class="btn-next"
+        data-url="{% url 'tersangka' dataset.id %}"
+        onclick="location.href=this.dataset.url">
+    Next Page →
+</button>-->
+
+        </div>
+
+    </div>
+
+
+    <!-- SLICER -->
+
+    <div class="filter-container">
+
+        <!-- TAHUN -->
+
+        <div class="filter-box">
+
+            <button class="filter-button"
+                    onclick="toggleDropdown('tahunDropdown')">
+
+                <span>Tahun</span>
+                <span>▼</span>
+
+            </button>
+
+            <div class="dropdown" id="tahunDropdown">
+
+                <div class="dropdown-header">
+                    <span>Tahun</span>
+                    <span id="tahunCount">0</span>
+                </div>
+
+                <input type="text"
+                       class="search-box"
+                       placeholder="⌕ Ketik untuk menelusuri"
+                       oninput="searchOptions('tahunList', this.value)">
+
+                <div class="dropdown-list" id="tahunList"></div>
+
+                <div class="dropdown-footer">
+
+                    <span id="tahunSelected">0 dipilih</span>
+
+                    <button onclick="toggleSelectAll('tahunList')">
+                        Pilih semua
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- JENIS NARKOBA -->
+
+        <div class="filter-box" style="display: none;">
+
+            <button class="filter-button"
+                    onclick="toggleDropdown('jenisDropdown')">
+
+                <span>Jenis Narkoba/Kategori</span>
+                <span>▼</span>
+
+            </button>
+
+            <div class="dropdown" id="jenisDropdown">
+
+                <div class="dropdown-header">
+                    <span>Jenis Narkoba/Kategori</span>
+                    <span id="jenisCount">0</span>
+                </div>
+
+                <input type="text"
+                       class="search-box"
+                       placeholder="⌕ Ketik untuk menelusuri"
+                       oninput="searchOptions('jenisList', this.value)">
+
+                <div class="dropdown-list" id="jenisList"></div>
+
+                <div class="dropdown-footer">
+
+                    <span id="jenisSelected">0 dipilih</span>
+
+                    <button onclick="toggleSelectAll('jenisList')">
+                        Pilih semua
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- STATISTIK -->
+
+    <section class="statistics">
+
+        <div class="stat-card">
+            <p>JUMLAH KASUS</p>
+            <h2 id="totalKasus">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>JUMLAH TERSANGKA</p>
+            <h2 id="totalPolri">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>TOTAL ASET</p>
+            <h2 id="totalBnn">0</h2>
+        </div>
+
+    </section>
+
+<!-- GRAFIK TAMBAHAN -->
+<section class="additional-charts">
+
+    <!-- GRAFIK KASUS TERSANGKA -->
+    <div class="additional-chart-card">
+
+        <h3>Tren Kasus vs Tersangka 2018-2025</h3>
+
+        <div class="additional-chart-wrapper">
+            <canvas id="trendChart"></canvas>
+        </div>
+
+        <div id="trendEmpty" class="chart-empty">
+            Data Kasus belum tersedia.
+        </div>
+
+    </div>
+    
+    <!-- GRAFIK TREN ASET -->
+    <div class="additional-chart-card">
+
+        <h3>Tren Aset 2018-2025</h3>
+
+        <p style="margin:4px 0 0; text-align:center; font-size:12px; opacity:0.75;">
+            Satuan: M = Miliar Rupiah
+        </p>
+
+        <div class="additional-chart-wrapper">
+            <canvas id="topProvinceChart"></canvas>
+        </div>
+
+        <div id="topProvinceEmpty" class="chart-empty">
+            Data Tren Aset belum tersedia.
+        </div>
+
+    </div>
+
+</section>
+
+<!-- REKAP TABEL -->
+<section class="rekap-section">
+
+    <div class="rekap-header">
+        <h3 class="rekap-title">Tabel Rekap TPPU Berdasarkan Tahun</h3>
+        <button type="button" class="btn-excel" onclick="downloadExcel()">
+            Download Excel
+        </button>
+    </div>
+
+    <div id="rekapWrap" class="rekap-wrap">
+        <table id="rekapTable" class="rekap-table"></table>
+    </div>
+
+    <div id="rekapEmpty" class="chart-empty">
+        Data rekap belum tersedia.
+    </div>
+
+</section>
+
+<!-- TOMBOL PREVIOUS PAGE -->
+
+<!--<div class="bottom-navigation previous-navigation">
+
+    <button type="button"
+    class="btn-previous"
+    data-url="{% url 'jenis_narkoba' dataset_awal.id %}"
+    onclick="location.href=this.dataset.url">
+    ← Previous Page
+</button>
+
+</div> -->
+
+<!-- DATA DARI DJANGO -->
+
+{{ dataset.rows|json_script:"dataset-rows" }}
+{{ dataset.headers|json_script:"dataset-headers" }}
+
+
+<script>
+// =====================================================
+// MEMBACA DATASET DARI DJANGO
+// =====================================================
+const rowsElement = document.getElementById("dataset-rows");
+const headersElement = document.getElementById("dataset-headers");
+
+const rows = rowsElement ? JSON.parse(rowsElement.textContent || "[]") : [];
+const headers = headersElement ? JSON.parse(headersElement.textContent || "[]") : [];
+
+const emptyMessage = document.getElementById("emptyMessage");
+const canvas = document.getElementById("myChart");
+let chart = null;
+
+function normalizeHeader(value) {
+    return String(value ?? "")
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+}
+
+function findColumn(exactNames = [], includes = []) {
+    const normalized = headers.map(h => ({ original: h, clean: normalizeHeader(h) }));
+    for (const name of exactNames) {
+        const found = normalized.find(item => item.clean === normalizeHeader(name));
+        if (found) return found.original;
+    }
+    for (const word of includes) {
+        const found = normalized.find(item => item.clean.includes(normalizeHeader(word)));
+        if (found) return found.original;
+    }
+    return null;
+}
+
+const tahunColumn = findColumn(
+    ["Tahun", "Year"],
+    ["tahun", "year"]
+);
+
+const indikatorColumn = findColumn(
+    ["Indikator"],
+    ["indikator"]
+);
+
+const nilaiColumn = findColumn(
+    ["Nilai"],
+    ["nilai"]
+);
+
+const catatanColumn = findColumn(
+    ["Catatan"],
+    ["catatan"]
+);
+
+const asetColumn = findColumn(
+    ["Aset", "Total Aset", "Nilai Aset", "Jumlah Aset"],
+    ["totalaset", "nilaiaset", "jumlahaset", "aset"]
+);
+
+console.log("===== CEK DATA TTPU =====");
+
+console.log("Headers:", headers);
+console.log("Jumlah baris:", rows.length);
+
+console.log("Kolom tahun:", tahunColumn);
+console.log("Kolom indikator:", indikatorColumn);
+console.log("Kolom nilai:", nilaiColumn);
+
+console.log("Contoh data Excel:", rows.slice(0, 10));
+
+console.log(
+    "Daftar indikator:",
+    [...new Set(rows.map(row =>
+        String(row[indikatorColumn] ?? "")
+    ))]
+);
+
+function cariIndikator(filteredRows, keyword) {
+
+return filteredRows.filter(row => {
+
+    const indikator = String(
+        row[indikatorColumn] ?? ""
+    ).trim().toLowerCase();
+
+    return indikator.includes(keyword.toLowerCase());
+
+});
+
+}
+
+
+function toNumber(value) {
+
+if (typeof value === "number") {
+    return Number.isFinite(value) ? value : 0;
+}
+
+if (value === null || value === undefined || value === "") {
+    return 0;
+}
+
+let valueText = String(value).trim();
+
+// Format angka Indonesia
+if (valueText.includes(",") && valueText.includes(".")) {
+    valueText = valueText.replace(/\./g, "").replace(",", ".");
+} else if (valueText.includes(",")) {
+    valueText = valueText.replace(",", ".");
+} else {
+    valueText = valueText.replace(/\./g, "");
+}
+
+valueText = valueText.replace(/[^\d.-]/g, "");
+
+const result = Number(valueText);
+
+return Number.isFinite(result) ? result : 0;
+}
+
+
+function formatNumber(value) {
+    return Number(value || 0).toLocaleString("id-ID");
+}
+
+function showMessage(message) {
+    emptyMessage.textContent = message;
+    emptyMessage.style.display = "block";
+    canvas.style.display = "none";
+    if (chart) {
+        chart.destroy();
+        chart = null;
+    }
+}
+
+// =====================================================
+// SLICER DINAMIS TAHUN DAN JENIS NARKOBA
+// =====================================================
+function uniqueValues(column) {
+    if (!column) return [];
+    return [...new Set(rows
+        .map(row => String(row[column] ?? "").trim())
+        .filter(value => value !== "")
+    )].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+}
+
+const tahunValues = uniqueValues(tahunColumn);
+
+function createOptions(containerId, values) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = "";
+
+    values.forEach(value => {
+        const option = document.createElement("div");
+        option.className = "filter-option";
+
+        const left = document.createElement("div");
+        left.className = "option-left";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = value;
+        checkbox.checked = true;
+        checkbox.addEventListener("change", updateDashboard);
+
+        const label = document.createElement("label");
+        label.textContent = value;
+        label.addEventListener("click", () => {
+            checkbox.checked = !checkbox.checked;
+            updateDashboard();
+        });
+
+        left.append(checkbox, label);
+        option.appendChild(left);
+        container.appendChild(option);
+    });
+    updateSelectedCount(containerId);
+}
+
+function getSelected(containerId) {
+    return [...document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)]
+        .map(input => input.value);
+}
+
+function updateSelectedCount(containerId) {
+    const selected = getSelected(containerId);
+    const prefix = containerId === "tahunList" ? "tahun" : "jenis";
+    document.getElementById(prefix + "Selected").textContent = `${selected.length} dipilih`;
+    document.getElementById(prefix + "Count").textContent = selected.length;
+}
+
+function toggleSelectAll(containerId) {
+    const boxes = [...document.querySelectorAll(`#${containerId} input[type="checkbox"]`)];
+    if (!boxes.length) return;
+    const allChecked = boxes.every(box => box.checked);
+    boxes.forEach(box => { box.checked = !allChecked; });
+    updateDashboard();
+}
+
+function searchOptions(containerId, keyword) {
+    document.querySelectorAll(`#${containerId} .filter-option`).forEach(option => {
+        option.style.display = option.textContent.toLowerCase().includes(keyword.toLowerCase())
+            ? "flex" : "none";
+    });
+}
+
+function toggleDropdown(id) {
+    const dropdown = document.getElementById(id);
+    const wasActive = dropdown.classList.contains("active");
+    document.querySelectorAll(".dropdown").forEach(item => item.classList.remove("active"));
+    if (!wasActive) dropdown.classList.add("active");
+}
+
+document.addEventListener("click", event => {
+    if (!event.target.closest(".filter-box")) {
+        document.querySelectorAll(".dropdown").forEach(item => item.classList.remove("active"));
+    }
+});
+
+// =====================================================
+// PERHITUNGAN STATISTIK DAN DATA TREEMAP
+// =====================================================
+function updateDashboard() {
+
+updateSelectedCount("tahunList");
+
+const selectedYears = getSelected("tahunList");
+
+const filteredRows = rows.filter(row => {
+
+    const year = String(row[tahunColumn] ?? "").trim();
+
+    return selectedYears.includes(year);
+
+});
+
+// Ambil data berdasarkan indikator
+const dataKasus = cariIndikator(filteredRows, "kasus");
+
+const dataTersangka = cariIndikator(filteredRows, "tersangka");
+
+const dataAset = cariIndikator(filteredRows, "aset");
+
+// Hitung statistik
+const totalKasus = dataKasus.reduce(
+    (sum, row) => sum + toNumber(row[nilaiColumn]), 0
+);
+
+const totalTersangka = dataTersangka.reduce(
+    (sum, row) => sum + toNumber(row[nilaiColumn]), 0
+);
+
+const totalAset = dataAset.reduce(
+    (sum, row) => sum + toNumber(row[nilaiColumn]), 0
+);
+
+document.getElementById("totalKasus").textContent =
+    formatNumber(totalKasus);
+
+document.getElementById("totalPolri").textContent =
+    formatNumber(totalTersangka);
+
+document.getElementById("totalBnn").textContent =
+    formatNumber(totalAset);
+
+///////////////////////////
+// Jalankan kedua grafik
+buatGrafikTambahan(filteredRows);
+}
+
+function buatGrafik(filteredRows) {
+    const grouped = {};
+    filteredRows.forEach(row => {
+        const jenis = String(row[jenisColumn] ?? "Tidak diketahui").trim() || "Tidak diketahui";
+        grouped[jenis] = (grouped[jenis] || 0) + getCaseValue(row);
+    });
+
+    // Format tree yang diwajibkan plugin chartjs-chart-treemap.
+    const treeData = Object.entries(grouped)
+        .filter(([, value]) => value > 0)
+        .map(([jenis, jumlah]) => ({ jenis, jumlah }));
+
+    if (!treeData.length) {
+        showMessage("Tidak ada data untuk filter yang dipilih.");
+        return;
+    }
+
+    emptyMessage.style.display = "none";
+    canvas.style.display = "block";
+    if (chart) chart.destroy();
+
+    const palette = ["#df3030", "#4cae4c", "#249f5a", "#08a9e5", "#f5c400", "#4385e8", "#7855b5", "#ed8b35"];
+
+    chart = new Chart(canvas.getContext("2d"), {
+        type: "treemap",
+        data: {
+            datasets: [{
+                tree: treeData,
+                key: "jumlah",
+                groups: ["jenis"],
+                spacing: 1,
+                borderWidth: 1,
+                borderColor: "#07517d",
+                backgroundColor: context => {
+                    if (context.type !== "data") return "#0869a5";
+                    const index = context.dataIndex ?? 0;
+                    return palette[index % palette.length];
+                },
+                labels: {
+                    display: true,
+                    color: "#ffffff",
+                    font: { size: 11, weight: "bold" },
+                    formatter: context => {
+                        const raw = context.raw || {};
+                        return [raw.g ?? "", formatNumber(raw.v ?? 0)];
+                    }
+                }
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: items => items[0]?.raw?.g ?? "Jenis Narkoba",
+                        label: item => `Jumlah kasus: ${formatNumber(item.raw?.v ?? 0)}`
+                    }
+                }
+            }
+        }
+    });
+}
+
+function resetFilter() {
+    document.querySelectorAll('.dropdown input[type="checkbox"]').forEach(input => {
+        input.checked = true;
+    });
+    document.querySelectorAll(".search-box").forEach(input => { input.value = ""; });
+    document.querySelectorAll(".filter-option").forEach(option => { option.style.display = "flex"; });
+    updateDashboard();
+}
+
+// ========================================
+// GRAFIK TAMBAHAN
+// ========================================
+
+let topProvinceChart = null;
+let trendChart = null;
+
+
+// ========================================
+// MENGHITUNG 10 PROVINSI TERBANYAK
+// ========================================
+
+
+function formatMiliar(v) {
+    return (Number(v || 0) / 1e9).toLocaleString("id-ID", {
+        maximumFractionDigits: 1
+    }) + " M";
+}
+
+// Plugin: beri jarak antara legend dan area grafik
+// (ubah angka JARAK_LEGEND bila ingin lebih renggang / rapat)
+const JARAK_LEGEND = 24;
+
+const jarakLegend = {
+    id: "jarakLegend",
+    beforeInit(chart) {
+        const fitAsli = chart.legend.fit;
+        chart.legend.fit = function () {
+            fitAsli.bind(chart.legend)();
+            this.height += JARAK_LEGEND;
+        };
+    }
+};
+
+// Plugin: tampilkan total tiap tumpukan bar di atas bar
+const labelTotalBar = {
+    id: "labelTotalBar",
+    afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const metas = chart.data.datasets.map((_, i) => chart.getDatasetMeta(i));
+        const jumlahBar = chart.data.labels.length;
+
+        ctx.save();
+        ctx.fillStyle = "white";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+
+        for (let i = 0; i < jumlahBar; i++) {
+            let total = 0;
+            let topY = null;
+            let x = null;
+
+            metas.forEach((meta, d) => {
+                if (meta.hidden) return;
+                const bar = meta.data[i];
+                if (!bar) return;
+                total += Number(chart.data.datasets[d].data[i]) || 0;
+                x = bar.x;
+                topY = topY === null ? bar.y : Math.min(topY, bar.y);
+            });
+
+            if (total > 0 && topY !== null) {
+                ctx.fillText(formatMiliar(total), x, topY - 4);
+            }
+        }
+        ctx.restore();
+    }
+};
+
+function buatGrafikAset(filteredRows) {
+
+const canvas = document.getElementById("topProvinceChart");
+const empty = document.getElementById("topProvinceEmpty");
+
+// Ambil data indikator aset
+const asetRows = cariIndikator(filteredRows, "aset");
+
+// Kelompokkan: tahun -> kategori -> total nilai
+const grouped = {};
+const categories = new Set();
+
+asetRows.forEach(row => {
+
+    const tahun = String(row[tahunColumn] ?? "").trim();
+    if (!tahun) return;
+
+    // Kategori tumpukan. Ganti ke catatanColumn jika rincian ada di kolom Catatan
+    const kategori = String(row[indikatorColumn] ?? "Aset").trim() || "Aset";
+
+    categories.add(kategori);
+
+    if (!grouped[tahun]) grouped[tahun] = {};
+    grouped[tahun][kategori] = (grouped[tahun][kategori] || 0) + toNumber(row[nilaiColumn]);
+
+});
+
+const years = Object.keys(grouped).sort((a, b) => Number(a) - Number(b));
+const hasData = years.length > 0;
+
+if (topProvinceChart) {
+    topProvinceChart.destroy();
+    topProvinceChart = null;
+}
+
+canvas.style.display = hasData ? "block" : "none";
+empty.style.display = hasData ? "none" : "block";
+
+if (!hasData) return;
+
+// Warna utama disamakan dengan grafik batang dashboard lain (biru #438dff, garis tepi #8bbaff)
+const palette = ["#438dff", "#08a9e5", "#7fb8ff", "#1e5fbf", "#a9d1ff", "#2a7de1", "#5ec8f2", "#0b3d91"];
+
+const datasets = [...categories].map((kategori, index) => ({
+    label: kategori,
+    data: years.map(year => grouped[year][kategori] || 0),
+    backgroundColor: palette[index % palette.length],
+    borderColor: "#8bbaff",
+    borderWidth: 1
+}));
+
+topProvinceChart = new Chart(canvas, {
+
+    type: "bar",
+
+    data: {
+        labels: years,
+        datasets: datasets
+    },
+
+    plugins: [labelTotalBar, jarakLegend],
+
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+
+        layout: {
+            padding: { top: 0 }
+        },
+
+        plugins: {
+            legend: {
+                position: "top",
+                labels: { color: "white" }
+            },
+            tooltip: {
+                mode: "index",
+                intersect: false,
+                callbacks: {
+                    // mis. "Total Aset: Rp 142,4 Miliar"
+                    label: context =>
+                        "Total Aset: Rp " + (Number(context.raw || 0) / 1e9).toLocaleString("id-ID", {
+                            maximumFractionDigits: 1
+                        }) + " Miliar"
+                }
+            }
+        },
+
+        scales: {
+            x: {
+                stacked: true,
+                ticks: { color: "white" },
+                grid: { color: "rgba(255,255,255,0.1)" }
+            },
+            y: {
+                stacked: true,
+                beginAtZero: true,
+                grace: "10%",
+                ticks: {
+                    color: "white",
+                    callback: value => formatMiliar(value)
+                },
+                title: {
+                    display: true,
+                    text: "MILIAR RUPIAH (M)",
+                    color: "white",
+                    font: { size: 11 }
+                },
+                grid: { color: "rgba(255,255,255,0.2)" }
+            }
+        }
+    }
+
+});
+
+}
+
+
+// ========================================
+// MENGHITUNG TREN POLRI DAN BNN PER TAHUN
+// ========================================
+
+function buatGrafikTren(filteredRows) {
+
+const canvas = document.getElementById("trendChart");
+const empty = document.getElementById("trendEmpty");
+
+const kasusRows = cariIndikator(filteredRows, "kasus");
+const tersangkaRows = cariIndikator(filteredRows, "tersangka");
+
+const grouped = {};
+
+filteredRows.forEach(row => {
+
+    const tahun = String(row[tahunColumn] ?? "").trim();
+
+    if (!tahun) return;
+
+    if (!grouped[tahun]) {
+        grouped[tahun] = {
+            kasus: 0,
+            tersangka: 0
+        };
+    }
+
+    const indikator = String(row[indikatorColumn] ?? "")
+        .toLowerCase();
+
+    if (indikator.includes("kasus")) {
+        grouped[tahun].kasus += toNumber(row[nilaiColumn]);
+    }
+
+    if (indikator.includes("tersangka")) {
+        grouped[tahun].tersangka += toNumber(row[nilaiColumn]);
+    }
+
+});
+
+const years = Object.keys(grouped).sort(
+    (a, b) => Number(a) - Number(b)
+);
+
+const kasus = years.map(year => grouped[year].kasus);
+const tersangka = years.map(year => grouped[year].tersangka);
+
+const hasData = kasusRows.length > 0 || tersangkaRows.length > 0;
+
+if (trendChart) {
+    trendChart.destroy();
+    trendChart = null;
+}
+
+canvas.style.display = hasData ? "block" : "none";
+empty.style.display = hasData ? "none" : "block";
+
+if (!hasData) return;
+
+trendChart = new Chart(canvas, {
+
+    type: "line",
+
+    plugins: [jarakLegend],
+
+    data: {
+        labels: years,
+
+        datasets: [
+            {
+                label: "Jumlah Kasus",
+                data: kasus,
+                borderColor: "#438dff",
+                backgroundColor: "#438dff",
+                borderWidth: 2,
+                pointRadius: 4,
+                tension: 0.3
+            },
+            {
+                label: "Jumlah Tersangka",
+                data: tersangka,
+                borderColor: "#f5c400",
+                backgroundColor: "#f5c400",
+                borderWidth: 2,
+                pointRadius: 4,
+                tension: 0.3
+            }
+        ]
+    },
+
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+
+        layout: {
+            padding: { left: 10, right: 20, top: 0 }
+        },
+
+        plugins: {
+            legend: {
+                position: "top",
+                labels: {
+                    color: "white"
+                }
+            }
+        },
+
+        scales: {
+            x: {
+                // offset: true = ada jarak antara sumbu Y dan titik data pertama
+                offset: true,
+                ticks: { color: "white", padding: 8 },
+                grid: {
+                    display: true,
+                    color: "rgba(255,255,255,0.2)",
+                    lineWidth: 1
+                },
+                border: { color: "rgba(255,255,255,0.6)" }
+            },
+            y: {
+                beginAtZero: true,
+                grace: "10%",
+                ticks: {
+                    color: "white",
+                    padding: 10,
+                    callback: value => formatNumber(value)
+                },
+                grid: {
+                    display: true,
+                    color: "rgba(255,255,255,0.2)",
+                    lineWidth: 1
+                },
+                border: { color: "rgba(255,255,255,0.6)" }
+            }
+        }
+
+    }
+
+});
+
+}
+
+// ========================================
+// REKAP TABEL PER TAHUN (KASUS, TERSANGKA, ASET)
+// ========================================
+
+let barisTerfilterTerakhir = [];
+let rekapTerakhir = null;
+
+// Jika nilai aset di Excel sudah dalam satuan miliar (misal 142.4),
+// ubah angka ini menjadi 1. Jika dalam Rupiah penuh, biarkan 1e9.
+const ASET_PEMBAGI = 1e9;
+
+function formatAset(v) {
+    if (v === null || v === undefined) return "-";
+    return (v / ASET_PEMBAGI).toLocaleString("id-ID", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1
+    }) + " M";
+}
+
+function formatAngka(v) {
+    return v === null || v === undefined ? "-" : formatNumber(v);
+}
+
+function hitungRekap(filteredRows) {
+
+    const perTahun = {};
+
+    filteredRows.forEach(row => {
+
+        const tahun = String(row[tahunColumn] ?? "").trim();
+        if (!tahun) return;
+
+        if (!perTahun[tahun]) {
+            perTahun[tahun] = { kasus: null, tersangka: null, aset: null };
+        }
+
+        const indikator = String(row[indikatorColumn] ?? "").trim().toLowerCase();
+        const nilai = toNumber(row[nilaiColumn]);
+
+        let kunci = null;
+        if (indikator.includes("kasus")) kunci = "kasus";
+        else if (indikator.includes("tersangka")) kunci = "tersangka";
+        else if (indikator.includes("aset")) kunci = "aset";
+
+        if (kunci) {
+            perTahun[tahun][kunci] = (perTahun[tahun][kunci] || 0) + nilai;
+        }
+    });
+
+    const years = Object.keys(perTahun).sort((a, b) => Number(a) - Number(b));
+
+    return { years, perTahun };
+}
+
+function tambahSel(tr, tag, teks, kelas) {
+    const el = document.createElement(tag);
+    el.textContent = teks;
+    if (kelas) el.className = kelas;
+    tr.appendChild(el);
+    return el;
+}
+
+function buatTabel(filteredRows) {
+
+barisTerfilterTerakhir = filteredRows;
+rekapTerakhir = hitungRekap(filteredRows);
+
+const table = document.getElementById("rekapTable");
+const empty = document.getElementById("rekapEmpty");
+const wrap = document.getElementById("rekapWrap");
+table.innerHTML = "";
+
+const { years, perTahun } = rekapTerakhir;
+
+if (!years.length) {
+    wrap.style.display = "none";
+    empty.style.display = "block";
+    return;
+}
+wrap.style.display = "block";
+empty.style.display = "none";
+
+// ----- HEADER -----
+const thead = document.createElement("thead");
+
+const tr1 = document.createElement("tr");
+tambahSel(tr1, "th", "", "c1");
+const label = tambahSel(tr1, "th", "Tahun / Nilai");
+label.colSpan = years.length;
+thead.appendChild(tr1);
+
+const tr2 = document.createElement("tr");
+tambahSel(tr2, "th", "Indikator", "c1");
+years.forEach(y => tambahSel(tr2, "th", y, "met"));
+thead.appendChild(tr2);
+
+table.appendChild(thead);
+
+// ----- ISI -----
+const baris = [
+    { nama: "Jumlah Kasus",     kunci: "kasus",     fmt: formatAngka },
+    { nama: "Jumlah Tersangka", kunci: "tersangka", fmt: formatAngka },
+    { nama: "Total Aset (Rp)",  kunci: "aset",      fmt: formatAset  }
+];
+
+const tbody = document.createElement("tbody");
+baris.forEach((b, i) => {
+    const tr = document.createElement("tr");
+    if (i % 2 === 0) tr.className = "alt";
+
+    const td = tambahSel(tr, "td", b.nama, "c1");
+    td.title = b.nama;
+
+    years.forEach(y => {
+        tambahSel(tr, "td", b.fmt(perTahun[y][b.kunci]), "num");
+    });
+    tbody.appendChild(tr);
+});
+table.appendChild(tbody);
+}
+
+function downloadExcel() {
+    if (window.CAN_DOWNLOAD === false) {
+        alert("Akun Anda tidak memiliki izin untuk mengunduh data.");
+        return;
+    }
+
+    if (typeof XLSX === "undefined") {
+        alert("Library Excel gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.");
+        return;
+    }
+    if (!rekapTerakhir || !rekapTerakhir.years.length) {
+        alert("Tidak ada data untuk diunduh dengan filter saat ini.");
+        return;
+    }
+
+    const { years, perTahun } = rekapTerakhir;
+    const dash = v => (v === null || v === undefined ? "-" : v);
+
+    // Sheet 1: rekap (indikator di baris, tahun di kolom)
+    const aoa = [["Indikator"].concat(years)];
+    aoa.push(["Jumlah Kasus"].concat(years.map(y => dash(perTahun[y].kasus))));
+    aoa.push(["Jumlah Tersangka"].concat(years.map(y => dash(perTahun[y].tersangka))));
+    aoa.push(["Total Aset (Rp)"].concat(years.map(y => dash(perTahun[y].aset))));
+
+    const ws1 = XLSX.utils.aoa_to_sheet(aoa);
+    ws1["!cols"] = [{ wch: 22 }].concat(years.map(() => ({ wch: 18 })));
+
+    // Sheet 2: data mentah terfilter
+    const aoa2 = [headers].concat(
+        barisTerfilterTerakhir.map(row => headers.map(h => row[h] ?? ""))
+    );
+    const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+    ws2["!cols"] = headers.map(h => ({ wch: Math.max(10, String(h).length + 2) }));
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws1, "Rekap TPPU");
+    XLSX.utils.book_append_sheet(wb, ws2, "Data Terfilter");
+
+    const rentang = years.length > 1
+        ? `${years[0]}-${years[years.length - 1]}`
+        : years[0];
+    XLSX.writeFile(wb, `Rekap_TPPU_${rentang}.xlsx`);
+}
+
+// ========================================
+// MENJALANKAN KEDUA GRAFIK TAMBAHAN
+// ========================================
+
+function buatGrafikTambahan(filteredRows) {
+
+// Grafik tren kasus dan tersangka
+buatGrafikTren(filteredRows);
+
+// Grafik tren aset
+buatGrafikAset(filteredRows);
+
+// Tabel rekap
+buatTabel(filteredRows);
+
+}
+
+// =====================================================
+// INISIALISASI DAN PESAN DIAGNOSTIK
+// =====================================================
+if (!rows.length || !headers.length) {
+
+showMessage("Dataset kosong atau belum dikirim dari Django.");
+
+} else if (!tahunColumn || !indikatorColumn || !nilaiColumn) {
+
+showMessage(
+    "Kolom Tahun, Indikator, atau Nilai tidak ditemukan. " +
+    "Kolom tersedia: " + headers.join(", ")
+);
+
+} else {
+
+createOptions("tahunList", tahunValues);
+
+if (!tahunValues.length) {
+
+    showMessage("Data Tahun belum tersedia.");
+
+} else {
+
+    updateDashboard();
+
+}
+
+}
+</script>
+
+</body>
+</html>

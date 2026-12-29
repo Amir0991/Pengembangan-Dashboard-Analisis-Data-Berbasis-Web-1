@@ -1,0 +1,131 @@
+{% extends 'dashboard/base.html' %}
+{% load static humanize %}
+
+{% block title %}Tabel Data &middot; Dashboard Pemberantasan{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Tabel Data Lokasi</h1>
+  <span class="text-muted small">{{ page_obj.paginator.count }} baris &middot; Rp {{ stats.nilai_temuan|intcomma }}</span>
+</div>
+
+<form class="row g-2 align-items-end mb-3" method="get">
+  <div class="col-md-3">
+    <label class="form-label small text-muted">Cari</label>
+    <input class="form-control form-control-sm" type="search" name="q" value="{{ params.q|default:'' }}">
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small text-muted">Provinsi</label>
+    <select class="form-select form-select-sm" name="provinsi">
+      <option value="">Semua</option>
+      {% for p in provinsi_list %}
+        <option value="{{ p.id }}" {% if params.provinsi == p.id|stringformat:'s' %}selected{% endif %}>{{ p.nama }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small text-muted">Status</label>
+    <select class="form-select form-select-sm" name="status">
+      <option value="">Semua</option>
+      {% for value, label in status_pilihan %}
+        <option value="{{ value }}" {% if params.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small text-muted">Jenis tempat</label>
+    <select class="form-select form-select-sm" name="jenis">
+      <option value="">Semua</option>
+      {% for value, label in jenis_pilihan %}
+        <option value="{{ value }}" {% if params.jenis == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small text-muted">Dari &ndash; sampai tanggal</label>
+    <div class="input-group input-group-sm">
+      <input class="form-control" type="date" name="dari" value="{{ params.dari|default:'' }}">
+      <input class="form-control" type="date" name="sampai" value="{{ params.sampai|default:'' }}">
+    </div>
+  </div>
+  <div class="col-md-1 d-grid">
+    <button class="btn btn-sm btn-primary" type="submit">Filter</button>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Lokasi</th>
+          <th>Wilayah</th>
+          <th>Jenis</th>
+          <th>Status</th>
+          <th class="text-end">Temuan</th>
+          <th class="text-end">Nilai (Rp)</th>
+          <th>Tanggal</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in page_obj %}
+          <tr>
+            <td>
+              <a href="{{ item.get_absolute_url }}" class="fw-semibold">{{ item.nama_lokasi }}</a>
+              {% if item.alamat %}<div class="text-muted small">{{ item.alamat|truncatechars:60 }}</div>{% endif %}
+            </td>
+            <td class="small">
+              {{ item.kabupaten|default:'-' }}
+              <div class="text-muted">{{ item.provinsi.nama|default:'tanpa provinsi' }}</div>
+            </td>
+            <td class="small">{{ item.get_jenis_tempat_display }}</td>
+            <td><span class="badge status-{{ item.status }}">{{ item.get_status_display }}</span></td>
+            <td class="text-end">{{ item.jumlah_temuan|intcomma }}</td>
+            <td class="text-end">{{ item.nilai_temuan|intcomma }}</td>
+            <td class="small">{{ item.tanggal_dikelola|date:'d/m/Y'|default:'-' }}</td>
+            <td class="text-end">
+              {% if item.punya_koordinat %}
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'dashboard:peta' %}?q={{ item.nama_lokasi|urlencode }}&koordinat=1" title="Lihat di peta">Peta</a>
+              {% else %}
+                <span class="badge text-bg-light" title="Koordinat belum diisi">-</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-5">
+            Tidak ada data yang cocok dengan filter. <a href="{% url 'dashboard:upload' %}">Unggah berkas</a> untuk menambahkan data.
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="card-footer d-flex justify-content-between align-items-center">
+      <span class="small text-muted">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?{{ query_base }}&page={{ page_obj.previous_page_number }}">Sebelumnya</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Sebelumnya</span></li>
+          {% endif %}
+          {% for n in page_obj.paginator.page_range %}
+            {% if n == page_obj.number %}
+              <li class="page-item active"><span class="page-link">{{ n }}</span></li>
+            {% elif n > page_obj.number|add:'-3' and n < page_obj.number|add:'3' %}
+              <li class="page-item"><a class="page-link" href="?{{ query_base }}&page={{ n }}">{{ n }}</a></li>
+            {% endif %}
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?{{ query_base }}&page={{ page_obj.next_page_number }}">Berikutnya</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Berikutnya</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

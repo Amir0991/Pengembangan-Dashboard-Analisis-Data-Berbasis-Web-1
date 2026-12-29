@@ -1,0 +1,468 @@
+
+/* =================================
+   PENGATURAN DASAR
+================================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #102f56;
+    color: #172b46;
+}
+
+.main-container {
+    width: 100%;
+    max-width: 1500px;
+    margin: auto;
+    padding: 20px;
+}
+
+
+/* =================================
+   HEADER
+================================= */
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.header-content {
+    flex: 1;
+}
+
+.header h1 {
+    display: inline-block;
+    background: #08a9e5;
+    color: white;
+    border: 4px solid #ffd000;
+    border-radius: 40px;
+    padding: 24px 18px;
+    font-size: 27px;
+    margin-top: 8px;
+}
+
+.header p {
+    display: table;
+    margin-top: 25px;
+    padding: 13px;
+    background: #163e70;
+    border: 2px solid #ffd000;
+    border-radius: 20px;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.logo-container {
+    width: 135px;
+    height: 135px;
+    flex-shrink: 0;
+    border: 3px solid #ffd000;
+    border-radius: 50%;
+    overflow: hidden;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.logo-bnn {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+
+/* =================================
+   BAGIAN 5 BIDANG
+================================= */
+
+.bidang-container {
+    background: #e0e5ed;
+    border: 4px solid #ffd000;
+    border-radius: 48px 48px 0 0;
+    padding: 22px 15px 35px;
+
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px 45px;
+    justify-items: center;
+}
+
+.bidang-card {
+    width: 100%;
+    max-width: 340px;
+    background: #eeeeee;
+    border-radius: 5px;
+    overflow: hidden;
+    border-top: 7px solid #079ccc;
+
+    display: flex;
+    flex-direction: column;
+
+    min-height: 390px;
+}
+
+.bidang-image {
+    height: 150px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-size: 65px;
+    background: #8196af;
+}
+
+.pemberantasan {
+    background: linear-gradient(135deg, #173958, #526d89);
+}
+
+.rehabilitasi {
+    background: linear-gradient(135deg, #7898a9, #b4c9d3);
+}
+
+.pencegahan {
+    background: linear-gradient(135deg, #536b8b, #8299b5);
+}
+
+.pemberdayaan {
+    background: linear-gradient(135deg, #597e83, #a3ad9a);
+}
+
+.tahanan {
+    background: linear-gradient(135deg, #665c54, #9e8a77);
+}
+
+.bidang-content {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.bidang-content h3 {
+    font-size: 18px;
+    margin-bottom: 20px;
+    min-height: 23px;
+}
+
+.bidang-content p {
+    font-size: 15px;
+    color: #596e89;
+    line-height: 1.3;
+    text-align: justify;
+    margin-bottom: 20px;
+}
+
+.bidang-content .placeholder-text {
+    color: #8793a3;
+    font-style: italic;
+    margin-top: 5px;
+}
+
+.btn-dashboard {
+    display: block;
+    width: 100%;
+    margin-top: auto;
+    padding: 13px 8px;
+
+    background: #08a9e5;
+    border: 3px solid #ffd000;
+    border-radius: 25px;
+
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+}
+
+.btn-dashboard:hover {
+    background: #087fb8;
+}
+
+.btn-disabled {
+    background: #9aa7b5;
+    border-color: #c4cbd3;
+    cursor: not-allowed;
+}
+
+
+/* =================================
+   BAGIAN DATA IMPOR
+================================= */
+
+.data-section {
+    background: #e0e5ed;
+    border: 3px solid #ffd000;
+    border-top: none;
+    padding: 30px 25px;
+}
+
+.section-heading {
+    margin-bottom: 20px;
+}
+
+.section-heading h2 {
+    font-size: 23px;
+    margin-bottom: 8px;
+}
+
+.section-heading p {
+    color: #63738a;
+}
+
+.stat-box {
+    background: white;
+    padding: 20px;
+    border-left: 6px solid #08a9e5;
+    border-radius: 8px;
+    margin-bottom: 25px;
+}
+
+.stat-number {
+    display: block;
+    font-size: 35px;
+    font-weight: bold;
+    color: #079ccc;
+    margin: 10px 0;
+}
+
+.stat-box p {
+    color: #718096;
+}
+
+
+/* =================================
+   TABEL
+================================= */
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    background: white;
+    border-radius: 8px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+thead {
+    background: #12345b;
+    color: white;
+}
+
+th, td {
+    padding: 14px;
+    text-align: center;
+    border-bottom: 1px solid #dce2e9;
+}
+
+tbody tr:hover {
+    background: #edf7fc;
+}
+
+.empty-data {
+    padding: 30px;
+    color: #7b8794;
+}
+
+.btn-view,
+.btn-delete {
+    display: inline-block;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 5px;
+    color: white;
+    text-decoration: none;
+    cursor: pointer;
+    margin: 3px;
+}
+
+.btn-view {
+    background: #079ccc;
+}
+
+.btn-delete {
+    background: #dc3545;
+}
+
+.delete-form {
+    display: inline;
+}
+
+
+/* =================================
+   UPLOAD FILE
+================================= */
+
+.upload-section {
+    background: #e0e5ed;
+    border: 3px solid #ffd000;
+    border-top: none;
+    padding: 30px 25px;
+}
+
+.upload-section h2 {
+    margin-bottom: 10px;
+}
+
+.upload-section p {
+    color: #63738a;
+    margin-bottom: 20px;
+}
+
+.upload-section form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.upload-section input[type="file"] {
+    padding: 12px;
+    background: white;
+    border: 1px solid #bbc5d2;
+    border-radius: 7px;
+    max-width: 100%;
+}
+
+.btn-upload {
+    padding: 13px 22px;
+    background: #08a9e5;
+    border: 2px solid #ffd000;
+    border-radius: 25px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-upload:hover {
+    background: #087fb8;
+}
+
+
+/* =================================
+   NOTIFIKASI
+================================= */
+
+.alert {
+    background: #d7f3e2;
+    border-left: 5px solid #249b58;
+    color: #246b42;
+    padding: 14px;
+    margin: 15px 0;
+    border-radius: 5px;
+}
+
+
+/* =================================
+   FOOTER
+================================= */
+
+.footer {
+    background: #102f56;
+    color: white;
+    text-align: center;
+    padding: 22px;
+    font-size: 13px;
+}
+
+
+/* =================================
+   RESPONSIVE
+================================= */
+
+@media (max-width: 900px) {
+
+    .bidang-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 25px;
+    }
+
+    .header h1 {
+        font-size: 21px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .main-container {
+        padding: 10px;
+    }
+
+    .header {
+        flex-direction: column-reverse;
+        align-items: center;
+        text-align: center;
+    }
+
+    .header h1 {
+        font-size: 18px;
+        padding: 15px;
+    }
+
+    .header p {
+        margin: 15px auto;
+        font-size: 12px;
+    }
+
+    .logo-container {
+        width: 100px;
+        height: 100px;
+    }
+
+    .bidang-container {
+        grid-template-columns: 1fr;
+        padding: 15px;
+        border-radius: 25px 25px 0 0;
+    }
+
+    .bidang-card {
+        max-width: 100%;
+    }
+
+    .upload-section form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .btn-upload {
+        width: 100%;
+    }
+
+}
+
+.btn-next,
+.btn-previous {
+    display: inline-block;
+    min-width: 200px;
+    padding: 12px 20px;
+    background: #08a9e5;
+    color: white;
+    border: 2px solid #071b2d;
+    border-radius: 20px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-next:hover,
+.btn-previous:hover {
+    background: #087fbe;
+}
+

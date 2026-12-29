@@ -1,0 +1,1627 @@
+{% extends 'dashboard/layout.html' %}
+
+{% block title %}Edit Data · Portal BNN{% endblock %}
+
+{% block content %}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Edit Data</p>
+        <h1>{{ nama_asli }}</h1>
+        <p class="muted">Ubah nilai sel atau hapus baris. Perubahan langsung tersimpan dan tampil di dashboard.</p>
+    </div>
+    <a href="{% url url_kembali|default:'home' %}" class="btn btn-ghost">Kembali</a>
+</header>
+
+<section class="panel">
+
+    <form method="post" action="{% url 'ganti_nama' dataset.id %}" class="inline-form">
+        {% csrf_token %}
+        <label for="nama_baru">Nama file</label>
+        <input type="text" id="nama_baru" name="nama_baru" value="{{ nama_asli }}" maxlength="200" class="input" required>
+        <button type="submit" class="btn btn-primary btn-sm">Ganti nama</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnTambah">+ Tambah</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnUploadSheet">Upload Sheet</button>
+    </form>
+
+    <style>
+        .tambah-panel {
+            margin: 0 0 16px;
+            padding: 18px;
+            border: 1px solid var(--bd2);
+            border-radius: 12px;
+            background: var(--pn2);
+        }
+        .tambah-panel[hidden] { display: none; }
+        .tambah-panel h3 { margin: 0 0 14px; font: 600 16px var(--fh); }
+
+        .tambah-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px 16px;
+            margin-bottom: 16px;
+        }
+        .tambah-grid .field[hidden] { display: none !important; }
+        .tambah-grid label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--mut);
+        }
+        .tambah-grid .input {
+            width: 100%;
+            max-width: none;
+            box-sizing: border-box;
+            min-height: 40px;
+            font-size: 14.5px;
+        }
+        .tambah-grid .input[readonly] {
+            opacity: 0.8;
+            background: rgba(148, 163, 184, 0.08);
+            cursor: not-allowed;
+            font-weight: 600;
+        }
+        .tambah-grid .has-error .input,
+        .tambah-grid .has-error .sl-btn { border-color: var(--danger, #ef4444); }
+        .tambah-grid .has-error label { color: var(--danger, #f87171); }
+        .tambah-aksi { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .tambah-aksi .btn { min-height: 38px; font-size: 13.5px; padding: 0 14px; }
+
+        /* Sembunyikan kolom tersembunyi di tabel (tetap ada di DOM) */
+        .edit-table th.is-col-hidden,
+        .edit-table td.is-col-hidden {
+            display: none !important;
+        }
+
+        /* Peringatan data ganda */
+        .dup-alert {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            background: rgba(251, 191, 36, 0.12);
+            color: #fde68a;
+            font-size: 13.5px;
+        }
+        .dup-alert[hidden] { display: none; }
+
+        /* Peringatan kolom kosong */
+        .empty-alert {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            background: rgba(239, 68, 68, 0.14);
+            color: #fecaca;
+            font-size: 13.5px;
+        }
+        .empty-alert[hidden] { display: none; }
+
+        /* Kolom Aksi: tombol sejajar dalam satu baris */
+        .edit-table .col-aksi { width: 1%; white-space: nowrap; text-align: right; }
+        .edit-table .aksi {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        .edit-table .aksi .btn { flex: none; white-space: nowrap; }
+        .edit-table .aksi [hidden] { display: none !important; }
+
+        /* Sorot baris yang dibuka dari peringatan data ganda */
+        .edit-table tr.is-highlight td {
+            background: rgba(45, 212, 191, 0.14);
+            transition: background 0.4s ease;
+        }
+
+        /* Teks panjang (mis. Catatan): diringkas 2 baris, "Lainnya" untuk membuka */
+        .edit-table .sel-teks {
+            min-width: 240px;
+            max-width: 420px;
+            white-space: normal;
+            word-break: break-word;
+            line-height: 1.45;
+        }
+        .edit-table .sel-teks.is-ringkas {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            overflow: hidden;
+        }
+        .edit-table .btn-lainnya {
+            margin-top: 4px;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--acc, #2dd4bf);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .edit-table .btn-lainnya:hover { text-decoration: underline; }
+
+        /* Custom Slicer Dropdown & Autocomplete */
+        .tambah-grid .sl-wrap,
+        .tambah-grid .ac-wrap { position: relative; }
+
+        .tambah-grid .sl-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .tambah-grid .sl-btn.is-placeholder span:first-child { color: var(--mut); }
+        .tambah-grid .sl-btn span:first-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .tambah-grid .sl-caret {
+            font-size: 11px;
+            opacity: 0.75;
+            flex: none;
+        }
+        .tambah-grid .sl-btn + input { margin-top: 6px; }
+
+        .tambah-grid .sl-menu,
+        .tambah-grid .ac-menu {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            max-height: 190px;
+            overflow-y: auto;
+            background: var(--pn, #121c33);
+            border: 1px solid var(--bd2, #334155);
+            border-radius: 8px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+            z-index: 30;
+            padding: 4px;
+            scrollbar-width: thin;
+        }
+        .tambah-grid .sl-menu[hidden],
+        .tambah-grid .ac-menu[hidden] { display: none; }
+
+        .tambah-grid .sl-item,
+        .tambah-grid .ac-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 7px 10px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            font-size: 13.5px;
+            line-height: 1.35;
+            cursor: pointer;
+        }
+        .tambah-grid .sl-item:hover,
+        .tambah-grid .sl-item.is-selected,
+        .tambah-grid .ac-item:hover,
+        .tambah-grid .ac-item.is-active {
+            background: var(--acc-bg, rgba(45, 212, 191, 0.18));
+            color: var(--acc, #2dd4bf);
+        }
+        .tambah-grid .sl-item.is-lainnya {
+            border-top: 1px solid var(--bd2, #334155);
+            margin-top: 3px;
+            padding-top: 6px;
+            color: var(--mut);
+        }
+        .tambah-grid .ac-empty {
+            padding: 7px 10px;
+            font-size: 12.5px;
+            color: var(--mut);
+        }
+    </style>
+
+    <div class="tambah-panel" id="tambahPanel" hidden>
+        <h3>Tambah baris ke sheet &ldquo;{{ nama_sheet }}&rdquo;</h3>
+        <div class="empty-alert" id="emptyAlert" hidden>
+            <span id="emptyText"></span>
+        </div>
+        <div class="dup-alert" id="dupAlert" hidden>
+            <span id="dupText"></span>
+            <button type="button" class="btn btn-sm btn-primary" id="btnBukaDup">Buka &amp; Edit Baris Ini</button>
+        </div>
+        <div class="tambah-grid">
+            {% for h in dataset.headers %}
+            {% with hl=h|lower %}
+            <div class="field" data-h="{{ h }}"{% if hl == 'no' or hl == 'nomor' or hl == 'no.' or hl == 'kode' or hl == 'level' or hl == 'golongan' or hl == 'kategori' or hl == 'jumlah sebaran/jangkauan' or hl == 'jumlah sebaran' or hl == 'jangkauan' %} hidden{% endif %}>
+                <label for="tb_{{ forloop.counter }}">{% if hl == 'jenis narkoba/kategori' %}Jenis Narkoba{% else %}{{ h }}{% endif %}</label>
+                <input type="text" class="input" id="tb_{{ forloop.counter }}" autocomplete="off">
+            </div>
+            {% endwith %}
+            {% endfor %}
+        </div>
+        <div class="tambah-aksi">
+            <button type="button" class="btn btn-primary btn-sm" id="btnSimpanBaru">Simpan baris</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnSimpanLagi">Simpan &amp; Tambah</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnToggleCatatan" hidden>+ Tambah catatan</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnBatalBaru">Batal</button>
+        </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+        {% for t in tab_sheet %}
+        {% if 'tersangka perkategori' not in t.nama|lower %}
+        <a href="{% url 'edit_dataset' t.id %}" role="tab"{% if t.aktif %} aria-selected="true" class="tab is-active"{% else %} class="tab"{% endif %}>
+            {{ t.nama }} <span class="tab-count">{{ t.jumlah }}</span>
+        </a>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <form method="get" class="inline-form search-form">
+        {% if daftar_tahun %}
+        <select name="tahun" class="input" aria-label="Filter tahun" onchange="this.form.submit()" style="width:auto; min-width:150px; flex:none;">
+            <option value="">Semua tahun</option>
+            {% for t in daftar_tahun %}
+            <option value="{{ t }}"{% if t == tahun %} selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <input type="search" name="q" value="{{ q }}" placeholder="Cari di sheet ini" class="input" aria-label="Cari">
+        <button type="submit" class="btn btn-ghost btn-sm">Cari</button>
+        {% if q or tahun %}<a href="{% url 'edit_dataset' dataset.id %}" class="btn btn-ghost btn-sm">Reset</a>{% endif %}
+        <span class="muted">{{ halaman.paginator.count }} baris</span>
+    </form>
+
+    <div class="table-scroll edit-scroll">
+        <table class="tbl edit-table" id="editTable" data-pk="{{ dataset.id }}">
+            <thead>
+                <tr>
+                    {% for h in dataset.headers %}
+                    {% with hl=h|lower %}
+                    <th data-h="{{ h }}"{% if hl == 'no' or hl == 'nomor' or hl == 'no.' or hl == 'kode' or hl == 'level' or hl == 'golongan' or hl == 'kategori' or hl == 'jumlah sebaran/jangkauan' or hl == 'jumlah sebaran' or hl == 'jangkauan' %} class="is-col-hidden"{% endif %}>{% if hl == 'jenis narkoba/kategori' %}Jenis Narkoba{% else %}{{ h }}{% endif %}</th>
+                    {% endwith %}
+                    {% endfor %}
+                    <th class="col-aksi">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in baris %}
+                <tr data-index="{{ b.index }}">
+                    {% for c in b.cells %}
+                    {% with cl=c.h|lower %}
+                    <td data-h="{{ c.h }}"{% if cl == 'no' or cl == 'nomor' or cl == 'no.' or cl == 'kode' or cl == 'level' or cl == 'golongan' or cl == 'kategori' or cl == 'jumlah sebaran/jangkauan' or cl == 'jumlah sebaran' or cl == 'jangkauan' %} class="is-col-hidden"{% endif %}>{% if c.v is not None %}{{ c.v }}{% endif %}</td>
+                    {% endwith %}
+                    {% endfor %}
+                    <td class="col-aksi">
+                        <div class="aksi">
+                            <button type="button" class="btn btn-sm btn-ghost js-ubah">Ubah</button>
+                            <button type="button" class="btn btn-sm btn-primary js-simpan" hidden>Simpan</button>
+                            <button type="button" class="btn btn-sm btn-ghost js-batal" hidden>Batal</button>
+                            {% if can_delete %}<button type="button" class="btn btn-sm btn-danger js-hapus">Hapus</button>{% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="{{ dataset.headers|length|add:1 }}" class="empty-data">Tidak ada baris yang cocok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if halaman.paginator.num_pages > 1 %}
+    <nav class="pager" aria-label="Halaman">
+        {% if halaman.has_previous %}
+        <a class="btn btn-sm btn-ghost" href="?page={{ halaman.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if tahun %}&tahun={{ tahun|urlencode }}{% endif %}">Sebelumnya</a>
+        {% endif %}
+        <span class="muted">Halaman {{ halaman.number }} dari {{ halaman.paginator.num_pages }}</span>
+        {% if halaman.has_next %}
+        <a class="btn btn-sm btn-ghost" href="?page={{ halaman.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if tahun %}&tahun={{ tahun|urlencode }}{% endif %}">Berikutnya</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    <div class="form-msg" id="editMsg" role="status" hidden></div>
+
+</section>
+
+<form id="csrfHolder" hidden>{% csrf_token %}</form>
+
+{{ daftar_tahun|json_script:"opsiTahun" }}
+{{ opsi_kolom|json_script:"opsiKolom" }}
+
+<form id="uploadSheetForm" method="post" action="{% url 'upload_sheet' dataset.id %}" enctype="multipart/form-data" hidden>
+    {% csrf_token %}
+    <input type="file" name="file" id="fileSheet" accept=".xlsx,.xls">
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Helper untuk menormalkan nama header (menghapus satuan di dalam kurung, mis. "(Orang)", "(Ha)")
+window._bersihkanHeader = function (header) {
+    return String(header || "").replace(/\s*\([^)]*\)/g, "").trim().toLowerCase();
+};
+
+// Helper global untuk mengunci input khusus angka (tidak bisa diketik/paste huruf)
+window._isKolomAngka = function (header) {
+    var h = String(header || "").trim().toLowerCase();
+    var hb = window._bersihkanHeader(header);
+    var daftar = [
+        "jumlah relawan", "relawan", "sebaran",
+        "peserta", "jumlah peserta", "jumlah kie",
+        "jumlah penyuluhan", "jumlah sosialisasi", "audiens",
+        "jumlah penggiat", "penggiat", "jumlah petani",
+        "petani", "jumlah kawasan", "kawasan",
+        "luas", "luas lahan",
+        "terindikasi", "jumlah terindikasi",
+        "terindikasi positif", "terindikasi negatif",
+        "jumlah positif", "jumlah negatif",
+        "hiv", "aids", "hiv/aids", "odgj", "napza", "korban penyalahgunaan napza",
+        "klien", "jumlah klien", "penerima manfaat", "jumlah penerima manfaat",
+        "lembaga", "jumlah lembaga", "ipwl", "jumlah ipwl",
+        "kasus", "jumlah kasus", "tersangka", "jumlah tersangka",
+        "jumlah tahanan", "jumlah tat", "tat",
+        "jumlah barang bukti", "jumlah bukti", "jumlah napi",
+        "aset", "nilai aset",
+        "persentase", "persen", "rasio", "indeks", "skor", "rata-rata", "rata rata",
+        "laki-laki", "laki - laki", "laki laki", "perempuan",
+        "bahaya", "waspada", "positif", "negatif",
+        "polri", "bnn", "kemkes ri", "kemsos ri", "kemkes", "kemsos",
+        "nilai", "napi", "narapidana", "tahanan", "berat",
+        "kegiatan cetak", "kegiatan penyiaran",
+        "kegiatan online", "kegiatan konvensional",
+        "jumlah", "total", "total kegiatan", "jumlah kegiatan",
+        "total kasus", "total tersangka",
+        "tahun"
+    ];
+    return daftar.indexOf(h) !== -1 || daftar.indexOf(hb) !== -1 ||
+           hb.indexOf("jumlah ") === 0 || hb.indexOf("total ") === 0 ||
+           window._isKolomDesimal(header);
+};
+
+// Mendeteksi kolom yang boleh menerima angka desimal / berkoma (otomatis dikonversi ke titik)
+window._isKolomDesimal = function (header) {
+    var h = String(header || "").trim().toLowerCase();
+    var hb = window._bersihkanHeader(header);
+    var daftarDesimal = [
+        "berat", "nilai", "luas", "luas lahan",
+        "aset", "nilai aset",
+        "persentase", "persen", "rasio", "indeks", "skor", "rata-rata", "rata rata"
+    ];
+    if (daftarDesimal.indexOf(hb) !== -1) return true;
+    return /\((ha|kg|gram|gr|ton|liter|ltr|ml|m|km|%)\)/.test(h) || h.indexOf("%") !== -1;
+};
+
+// Menyaring input agar hanya menyisakan angka (dan maks 1 titik desimal jika diizinkan)
+window._saringAngka = function (teks, izinkanDesimal) {
+    var s = String(teks || "");
+    if (!izinkanDesimal) {
+        return s.replace(/[^0-9]/g, "");
+    }
+    s = s.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+    var bagian = s.split(".");
+    if (bagian.length > 2) {
+        s = bagian[0] + "." + bagian.slice(1).join("");
+    }
+    return s;
+};
+
+// Menerapkan penguncian karakter pada elemen input (blokir ketik & paste huruf/simbol)
+window._terapkanKunciAngka = function (input, izinkanDesimal) {
+    input.setAttribute("inputmode", izinkanDesimal ? "decimal" : "numeric");
+    input.setAttribute("pattern", izinkanDesimal ? "[0-9.,]*" : "[0-9]*");
+
+    input.addEventListener("input", function () {
+        var bersih = window._saringAngka(input.value, izinkanDesimal);
+        if (input.value !== bersih) {
+            var pos = input.selectionStart;
+            var selisih = input.value.length - bersih.length;
+            input.value = bersih;
+            if (typeof pos === "number") {
+                var baru = Math.max(0, pos - selisih);
+                input.setSelectionRange(baru, baru);
+            }
+        }
+    });
+
+    if (izinkanDesimal) {
+        input.addEventListener("blur", function () {
+            if (input.value === ".") {
+                input.value = "0";
+            } else if (input.value.length > 1 && input.value.charAt(input.value.length - 1) === ".") {
+                input.value = input.value.slice(0, -1);
+            }
+        });
+    }
+};
+
+(function () {
+    var table = document.getElementById("editTable");
+    var urlUbah = "{% url 'ubah_baris' dataset.id 999999 %}";
+    var urlHapus = "{% url 'hapus_baris' dataset.id 999999 %}";
+    var csrf = document.querySelector("#csrfHolder [name=csrfmiddlewaretoken]").value;
+    var msg = document.getElementById("editMsg");
+
+    function pesan(teks, galat) {
+        msg.textContent = teks;
+        msg.className = "form-msg " + (galat ? "is-error" : "is-ok");
+        msg.hidden = false;
+    }
+
+    function kirim(url, data) {
+        return fetch(url, {
+            method: "POST",
+            headers: { "X-CSRFToken": csrf, "Content-Type": "application/json" },
+            body: JSON.stringify(data || {})
+        }).then(function (r) {
+            return r.json().then(function (j) { return { ok: r.ok, data: j }; });
+        });
+    }
+
+    function tombol(tr, kelas) { return tr.querySelector("." + kelas); }
+
+    function isKolomTersembunyi(header) {
+        var h = String(header || "").trim().toLowerCase();
+        return h === "no" || h === "nomor" || h === "no." ||
+               h === "kode" || h === "level" || h === "golongan" || h === "kategori" ||
+               h === "jumlah sebaran/jangkauan" || h === "jumlah sebaran" || h === "jangkauan";
+    }
+
+    var BATAS_PANJANG = 80;
+
+    function ringkasSel(td) {
+        if (td.classList.contains("is-col-hidden") || isKolomTersembunyi(td.dataset.h)) return;
+        var teks = td.textContent;
+        if (teks.length <= BATAS_PANJANG) return;
+
+        td.dataset.penuh = teks;
+        td.textContent = "";
+
+        var isi = document.createElement("div");
+        isi.className = "sel-teks is-ringkas";
+        isi.textContent = teks;
+        td.appendChild(isi);
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-lainnya";
+        btn.textContent = "Lainnya";
+        td.appendChild(btn);
+
+        if (isi.scrollHeight <= isi.clientHeight + 1) {
+            btn.remove();
+            isi.classList.remove("is-ringkas");
+        }
+    }
+
+    function mulaiUbah(tr) {
+        tr.classList.add("is-editing");
+        tr.querySelectorAll("td[data-h]").forEach(function (td) {
+            var h = td.dataset.h;
+            var asli = td.dataset.penuh !== undefined ? td.dataset.penuh : td.textContent;
+            td.dataset.asli = asli;
+            td.textContent = "";
+            var input = document.createElement("input");
+            input.type = "text";
+            input.value = asli;
+            input.className = "input cell-input";
+            if (window._isKolomAngka(h)) {
+                window._terapkanKunciAngka(input, window._isKolomDesimal(h));
+            }
+            td.appendChild(input);
+        });
+        tombol(tr, "js-ubah").hidden = true;
+        tombol(tr, "js-simpan").hidden = false;
+        tombol(tr, "js-batal").hidden = false;
+        var h = tombol(tr, "js-hapus"); if (h) h.hidden = true;
+
+        var pertama = Array.prototype.slice.call(tr.querySelectorAll("td[data-h]")).find(function (td) {
+            return !td.classList.contains("is-col-hidden") && !isKolomTersembunyi(td.dataset.h);
+        });
+        var inpPertama = pertama ? pertama.querySelector("input.cell-input") : tr.querySelector("input.cell-input");
+        if (inpPertama) { inpPertama.focus(); inpPertama.select(); }
+    }
+
+    function selesaiUbah(tr, nilai) {
+        tr.classList.remove("is-editing");
+        tr.querySelectorAll("td[data-h]").forEach(function (td, i) {
+            var teks = nilai ? (nilai[i] === null ? "" : String(nilai[i])) : td.dataset.asli;
+            td.textContent = teks;
+            delete td.dataset.penuh;
+            ringkasSel(td);
+            td.classList.remove("has-error");
+            td.removeAttribute("title");
+            if (nilai && window._tambahKePencarian) {
+                window._tambahKePencarian(td.dataset.h, teks);
+            }
+        });
+        tombol(tr, "js-ubah").hidden = false;
+        tombol(tr, "js-simpan").hidden = true;
+        tombol(tr, "js-batal").hidden = true;
+        var h = tombol(tr, "js-hapus"); if (h) h.hidden = false;
+    }
+
+    window._mulaiUbahBaris = mulaiUbah;
+
+    table.addEventListener("click", function (e) {
+        var btn = e.target.closest("button");
+        if (!btn) return;
+
+        if (btn.classList.contains("btn-lainnya")) {
+            var isi = btn.previousElementSibling;
+            var ringkas = isi.classList.toggle("is-ringkas");
+            btn.textContent = ringkas ? "Lainnya" : "Sembunyikan";
+            return;
+        }
+
+        var tr = btn.closest("tr");
+        var index = tr.dataset.index;
+
+        if (btn.classList.contains("js-ubah")) { mulaiUbah(tr); return; }
+        if (btn.classList.contains("js-batal")) { selesaiUbah(tr, null); return; }
+
+        if (btn.classList.contains("js-simpan")) {
+            var values = {};
+            var kosongUbah = [];
+            tr.querySelectorAll("td[data-h]").forEach(function (td) {
+                var h = td.dataset.h;
+                var hl = String(h || "").trim().toLowerCase();
+                var val = td.querySelector("input").value;
+                values[h] = val;
+
+                var opsional = isKolomTersembunyi(h) || hl === "catatan" || hl === "keterangan";
+                if (!opsional && String(val || "").trim() === "") {
+                    td.classList.add("has-error");
+                    td.title = "Kolom ini wajib diisi";
+                    kosongUbah.push(h);
+                } else {
+                    td.classList.remove("has-error");
+                    td.removeAttribute("title");
+                }
+            });
+
+            if (kosongUbah.length > 0) {
+                pesan("Kolom berikut tidak boleh kosong: " + kosongUbah.join(", ") + ".", true);
+                var tdErr = tr.querySelector("td.has-error input");
+                if (tdErr) tdErr.focus();
+                return;
+            }
+
+            kirim(urlUbah.replace("999999", index), { values: values })
+                .then(function (res) {
+                    if (res.ok) {
+                        selesaiUbah(tr, res.data.row);
+                        pesan("Baris disimpan.", false);
+                        return;
+                    }
+                    var fields = res.data.fields || {};
+                    tr.querySelectorAll("td[data-h]").forEach(function (td) {
+                        var f = fields[td.dataset.h];
+                        td.classList.toggle("has-error", !!f);
+                        if (f) td.title = f;
+                    });
+                    pesan(res.data.error || "Gagal menyimpan.", true);
+                })
+                .catch(function () { pesan("Tidak dapat terhubung ke server.", true); });
+            return;
+        }
+
+        if (btn.classList.contains("js-hapus")) {
+            if (!confirm("Hapus baris ini? Tindakan ini tidak bisa dibatalkan.")) return;
+            kirim(urlHapus.replace("999999", index))
+                .then(function (res) {
+                    if (res.ok) { location.reload(); return; }
+                    pesan(res.data.error || "Gagal menghapus.", true);
+                })
+                .catch(function () { pesan("Tidak dapat terhubung ke server.", true); });
+        }
+    });
+
+    table.addEventListener("keydown", function (e) {
+        var input = e.target;
+        if (!input.matches || !input.matches("input.cell-input")) return;
+        var tr = input.closest("tr");
+
+        if (e.key === "Escape") {
+            e.preventDefault();
+            selesaiUbah(tr, null);
+            return;
+        }
+        if (e.key !== "Enter" || e.isComposing) return;
+        e.preventDefault();
+
+        if (e.ctrlKey || e.metaKey) {
+            tombol(tr, "js-simpan").click();
+            return;
+        }
+
+        var daftar = Array.prototype.slice.call(tr.querySelectorAll("td[data-h]:not(.is-col-hidden) input.cell-input"));
+        var i = daftar.indexOf(input);
+        var tujuan = e.shiftKey ? i - 1 : i + 1;
+
+        if (tujuan >= 0 && tujuan < daftar.length) {
+            daftar[tujuan].focus();
+            daftar[tujuan].select();
+        } else if (!e.shiftKey) {
+            tombol(tr, "js-simpan").click();
+        }
+    });
+
+    table.querySelectorAll("tbody td[data-h]").forEach(ringkasSel);
+})();
+
+// ---- Tambah baris dan upload per sheet ----
+(function () {
+    var csrf = document.querySelector("#csrfHolder [name=csrfmiddlewaretoken]").value;
+    var urlTambah = "{% url 'tambah_baris' dataset.id %}";
+    var namaSheet = "{{ nama_sheet|escapejs }}";
+    var panel = document.getElementById("tambahPanel");
+    var table = document.getElementById("editTable");
+    var msg = document.getElementById("editMsg");
+    var fileInput = document.getElementById("fileSheet");
+    var emptyAlert = document.getElementById("emptyAlert");
+    var emptyText = document.getElementById("emptyText");
+    var dupAlert = document.getElementById("dupAlert");
+    var dupText = document.getElementById("dupText");
+    var btnBukaDup = document.getElementById("btnBukaDup");
+    var btnToggleCatatan = document.getElementById("btnToggleCatatan");
+    var barisGandaTerdeteksi = null;
+    var fieldCatatan = null;
+
+    function pesan(teks, galat) {
+        msg.textContent = teks;
+        msg.className = "form-msg " + (galat ? "is-error" : "is-ok");
+        msg.hidden = false;
+    }
+
+    var LAINNYA = "__lainnya__";
+
+    var PROVINSI_DEFAULT = [
+        "Aceh", "Bali", "Banten", "Bengkulu", "Daerah Khusus Ibukota Jakarta",
+        "DI Yogyakarta", "Gorontalo", "Jambi", "Jawa Barat", "Jawa Tengah",
+        "Jawa Timur", "Kalimantan Barat", "Kalimantan Selatan", "Kalimantan Tengah",
+        "Kalimantan Timur", "Kalimantan Utara", "Kepulauan Bangka Belitung",
+        "Kepulauan Riau", "Lampung", "Maluku", "Maluku Utara",
+        "Nusa Tenggara Barat", "Nusa Tenggara Timur", "Papua", "Papua Barat",
+        "Papua Barat Daya", "Papua Pegunungan", "Papua Selatan", "Papua Tengah",
+        "Riau", "Sulawesi Barat", "Sulawesi Selatan", "Sulawesi Tengah",
+        "Sulawesi Tenggara", "Sulawesi Utara", "Sumatera Barat", "Sumatera Selatan",
+        "Sumatera Utara"
+    ];
+
+    var NARKOBA_DEFAULT = [
+        "Bahan Adiktif Lainnya", "Benzodiazepine", "Ekstasi", "Ganja", "Hashish",
+        "Heroin", "Kodein", "Kokain", "Morfin", "Obat Keras / Daftar G",
+        "Opium", "Psikotropika", "Sabu (Methamphetamine)", "Tembakau Gorila (Sintetis)"
+    ];
+
+    var KELAMIN_DEFAULT = ["Laki-Laki", "Perempuan"];
+
+    var BENUA_DEFAULT = ["Afrika", "Amerika", "Asia", "Australia", "Eropa"];
+
+    var NEGARA_DEFAULT = [
+        "Amerika Serikat", "Australia", "Belanda", "China", "Filipina",
+        "India", "Indonesia", "Inggris", "Iran", "Jepang", "Jerman",
+        "Korea Selatan", "Malaysia", "Nigeria", "Pakistan", "Prancis",
+        "Rusia", "Singapura", "Taiwan", "Thailand", "Vietnam"
+    ];
+
+    function urutAbjad(daftar) {
+        return daftar.slice().sort(function (a, b) {
+            return String(a).localeCompare(String(b), "id", { sensitivity: "base" });
+        });
+    }
+
+    function bacaJson(id) {
+        var el = document.getElementById(id);
+        if (!el) return null;
+        try { return JSON.parse(el.textContent); }
+        catch (e) { return null; }
+    }
+
+    var opsiKolom = bacaJson("opsiKolom");
+    if (!opsiKolom || typeof opsiKolom !== "object" || Array.isArray(opsiKolom)) opsiKolom = {};
+
+    var daftarTahun = bacaJson("opsiTahun");
+    if (!Array.isArray(daftarTahun)) daftarTahun = [];
+
+    function kunciKolom(header) {
+        return String(header || "").trim().toLowerCase();
+    }
+
+    function isKolomPenjumlah(h) {
+        var hb = window._bersihkanHeader(h);
+        return hb === "polri" || hb === "bnn" ||
+               hb === "kemkes ri" || hb === "kemsos ri" || hb === "kemkes" || hb === "kemsos" ||
+               hb === "nilai" || hb === "napi" ||
+               hb === "narapidana" || hb === "tahanan" || hb === "berat" ||
+               hb === "laki-laki" || hb === "laki - laki" || hb === "laki laki" || hb === "perempuan" ||
+               hb === "bahaya" || hb === "waspada" || hb === "positif" || hb === "negatif" ||
+               hb === "kegiatan cetak" || hb === "kegiatan penyiaran" ||
+               hb === "kegiatan online" || hb === "kegiatan konvensional";
+    }
+
+    // Cek apakah sheet ini memiliki kolom sub-penjumlah (angka_input)
+    var adaKolomPenjumlah = Array.prototype.slice.call(panel.querySelectorAll(".field")).some(function (f) {
+        return isKolomPenjumlah(f.dataset.h);
+    });
+
+    function jenisKolom(header) {
+        var h = kunciKolom(header);
+        var hb = window._bersihkanHeader(header);
+
+        if (hb === "no" || hb === "nomor" || hb === "no.") return "no";
+        if (hb === "kode" || hb === "level" || hb === "golongan" || hb === "kategori") return "hidden_meta";
+        if (hb === "jumlah sebaran/jangkauan" || hb === "jumlah sebaran" || hb === "jangkauan") return "hidden_zero";
+        if (hb === "tahun") return "tahun";
+        if (hb.indexOf("triwulan") !== -1 || hb === "tw") return "triwulan";
+        if (hb === "wilayah" || hb === "wilayah/lokasi" || hb === "lokasi" ||
+            hb === "provinsi" || hb.indexOf("provinsi") !== -1 || hb === "kanwil" || hb === "kantor wilayah") return "wilayah";
+        if (hb === "jenis kelamin" || hb === "kelamin" || hb === "gender") return "jenis_kelamin";
+        if (hb === "benua") return "benua";
+        if (hb === "warga negara" || hb === "negara" || hb === "kewarganegaraan") return "warga_negara";
+        if (hb.indexOf("jenis narkoba") !== -1 || hb === "narkoba" || hb === "jenis zat") return "jenis_narkoba";
+        if (isKolomPenjumlah(header)) return "angka_input";
+        if (hb === "jumlah" || hb === "total" || hb === "total kegiatan" || hb === "jumlah kegiatan" ||
+            hb === "total kasus" || hb === "total tersangka") {
+            return adaKolomPenjumlah ? "jumlah" : "angka_bebas";
+        }
+        if (window._isKolomAngka(header)) return "angka_bebas";
+        if (hb === "catatan" || hb === "keterangan") return "catatan";
+        if (hb === "indikator" || hb === "peran" || hb === "kelompok umur" || hb === "kelompok usia" || hb === "usia" ||
+            hb === "pekerjaan" || hb === "tingkat pendidikan" ||
+            hb === "pendidikan" || hb === "status" || hb === "status perkawinan" ||
+            hb === "status rujukan" || hb === "rujukan" ||
+            hb === "fasilitas" || hb === "jenis fasilitas" ||
+            hb === "uraian" || hb === "satuan" || hb === "barang bukti" || hb === "komoditas" ||
+            hb === "profesi" || hb === "jenis usaha") return "dimensi";
+        return null;
+    }
+
+    function isKolomAutocomplete(jenis) {
+        return jenis === "wilayah" || jenis === "jenis_kelamin" ||
+               jenis === "benua" || jenis === "warga_negara" ||
+               jenis === "jenis_narkoba" || jenis === "dimensi";
+    }
+
+    // Penyimpanan opsi dinamis dipisah per nama kolom persis
+    var opsiPerKolom = {};
+
+    function tambahOpsiKolom(header, nilai) {
+        var k = kunciKolom(header);
+        if (!k) return;
+        if (!opsiPerKolom[k]) opsiPerKolom[k] = [];
+        var s = String(nilai || "").trim();
+        if (!s) return;
+        var sLow = s.toLowerCase();
+        var sudahAda = opsiPerKolom[k].some(function (item) {
+            return String(item).toLowerCase() === sLow;
+        });
+        if (!sudahAda) {
+            opsiPerKolom[k].push(s);
+            opsiPerKolom[k] = urutAbjad(opsiPerKolom[k]);
+        }
+    }
+
+    function sinkronDariTabel() {
+        table.querySelectorAll("tbody td[data-h]").forEach(function (td) {
+            var j = jenisKolom(td.dataset.h);
+            if (isKolomAutocomplete(j)) {
+                var teks = (td.dataset.penuh !== undefined ? td.dataset.penuh : td.textContent).trim();
+                tambahOpsiKolom(td.dataset.h, teks);
+            }
+        });
+    }
+
+    window._tambahKePencarian = function (header, nilai) {
+        var j = jenisKolom(header);
+        if (isKolomAutocomplete(j)) {
+            tambahOpsiKolom(header, nilai);
+        }
+    };
+
+    // 1. Hitung nomor otomatis dari angka NO terakhir di tabel + 1
+    var nomorTerakhirCache = null;
+    function hitungNomorBerikutnya() {
+        if (nomorTerakhirCache !== null) return nomorTerakhirCache + 1;
+        var maks = 0;
+        table.querySelectorAll("tbody tr").forEach(function (tr) {
+            tr.querySelectorAll("td[data-h]").forEach(function (td) {
+                if (jenisKolom(td.dataset.h) === "no") {
+                    var n = parseInt(String(td.textContent).trim(), 10);
+                    if (!isNaN(n) && n > maks) maks = n;
+                }
+            });
+        });
+        var total = parseInt("{{ halaman.paginator.count|default:0 }}", 10);
+        if (total > maks) maks = total;
+        nomorTerakhirCache = maks;
+        return maks + 1;
+    }
+
+    // 2. Hitung otomatis JUMLAH / Total Kegiatan jika ada kolom angka_input
+    function hitungJumlahOtomatis() {
+        if (!adaKolomPenjumlah) return;
+        var total = 0;
+        var inputJumlah = null;
+        panel.querySelectorAll(".field").forEach(function (f) {
+            var j = jenisKolom(f.dataset.h);
+            var inp = f.querySelector("input");
+            if (j === "angka_input") {
+                var angka = parseFloat(String(inp.value).replace(/,/g, ".")) || 0;
+                total += angka;
+            } else if (j === "jumlah") {
+                inputJumlah = inp;
+            }
+        });
+        if (inputJumlah) {
+            inputJumlah.value = String(Math.round(total * 1000000) / 1000000);
+        }
+    }
+
+    // Validasi kolom yang masih kosong sebelum menyimpan
+    function validasiKolomKosong() {
+        var daftarKosong = [];
+        var fieldPertamaKosong = null;
+
+        panel.querySelectorAll(".field").forEach(function (f) {
+            var j = jenisKolom(f.dataset.h);
+            if (j === "no" || j === "hidden_meta" || j === "hidden_zero" || j === "jumlah" || j === "catatan") {
+                f.classList.remove("has-error");
+                return;
+            }
+
+            var inp = f.querySelector("input");
+            var nilai = String(inp ? inp.value : "").trim();
+            var labelEl = f.querySelector("label");
+            var namaField = labelEl ? labelEl.textContent.trim() : f.dataset.h;
+
+            if (!nilai) {
+                f.classList.add("has-error");
+                f.title = "Kolom " + namaField + " wajib diisi";
+                daftarKosong.push(namaField);
+                if (!fieldPertamaKosong) fieldPertamaKosong = f;
+            } else {
+                f.classList.remove("has-error");
+                f.removeAttribute("title");
+            }
+        });
+
+        if (daftarKosong.length > 0) {
+            emptyText.textContent = "Harap isi kolom berikut terlebih dahulu: " + daftarKosong.join(", ") + ".";
+            emptyAlert.hidden = false;
+            pesan("Masih ada " + daftarKosong.length + " kolom yang belum diisi.", true);
+
+            if (fieldPertamaKosong) {
+                var ctrl = kontrolAktif(fieldPertamaKosong);
+                if (ctrl) ctrl.focus();
+            }
+            return false;
+        }
+
+        emptyAlert.hidden = true;
+        return true;
+    }
+
+    function bersihkanErrorField(f) {
+        if (!f) return;
+        var inp = f.querySelector("input");
+        if (inp && String(inp.value || "").trim() !== "") {
+            f.classList.remove("has-error");
+            f.removeAttribute("title");
+        }
+        if (!panel.querySelector(".field.has-error")) {
+            emptyAlert.hidden = true;
+        }
+    }
+
+    // 5. Cek data ganda berdasarkan semua kolom kunci yang diisi + Tahun (+ Triwulan jika ada)
+    function cekDataGanda() {
+        var kunciAktif = [];
+        var valTahun = "";
+        var valTriwulan = "";
+
+        panel.querySelectorAll(".field").forEach(function (f) {
+            var j = jenisKolom(f.dataset.h);
+            var v = String(f.querySelector("input").value || "").trim();
+            if (isKolomAutocomplete(j)) {
+                kunciAktif.push({ header: f.dataset.h, val: v, low: v.toLowerCase() });
+            } else if (j === "tahun") {
+                valTahun = v;
+            } else if (j === "triwulan") {
+                valTriwulan = v;
+            }
+        });
+
+        barisGandaTerdeteksi = null;
+        dupAlert.hidden = true;
+
+        var semuaKunciTerisi = kunciAktif.length > 0 && kunciAktif.every(function (k) { return !!k.low; });
+        if (!semuaKunciTerisi || !valTahun) return;
+
+        var tLow = valTahun.toLowerCase();
+        var twLow = valTriwulan.toLowerCase();
+
+        var cocok = null;
+        table.querySelectorAll("tbody tr[data-index]").forEach(function (tr) {
+            if (cocok) return;
+            var selMap = {};
+            var rTah = "", rTw = "";
+            tr.querySelectorAll("td[data-h]").forEach(function (td) {
+                var j = jenisKolom(td.dataset.h);
+                var teks = (td.dataset.penuh !== undefined ? td.dataset.penuh : td.textContent).trim().toLowerCase();
+                if (j === "tahun") rTah = teks;
+                else if (j === "triwulan") rTw = teks;
+                else selMap[kunciKolom(td.dataset.h)] = teks;
+            });
+
+            if (rTah !== tLow) return;
+            if (twLow && rTw && rTw !== twLow) return;
+
+            var cocokSemuaKunci = kunciAktif.every(function (k) {
+                return selMap[kunciKolom(k.header)] === k.low;
+            });
+
+            if (cocokSemuaKunci) {
+                cocok = tr;
+            }
+        });
+
+        if (cocok) {
+            barisGandaTerdeteksi = cocok;
+            var ringkasanKunci = kunciAktif.map(function (k) { return k.val; }).join(" - ");
+            var infoTw = valTriwulan ? " (" + valTriwulan + ")" : "";
+            dupText.textContent = "Data " + ringkasanKunci + " " + valTahun + infoTw + " sudah ada.";
+            dupAlert.hidden = false;
+        }
+    }
+
+    btnBukaDup.addEventListener("click", function () {
+        if (!barisGandaTerdeteksi) return;
+        var targetTr = barisGandaTerdeteksi;
+        panel.hidden = true;
+        targetTr.scrollIntoView({ behavior: "smooth", block: "center" });
+        targetTr.classList.add("is-highlight");
+        setTimeout(function () { targetTr.classList.remove("is-highlight"); }, 2200);
+        if (!targetTr.classList.contains("is-editing") && window._mulaiUbahBaris) {
+            window._mulaiUbahBaris(targetTr);
+        }
+    });
+
+    function gabung(utama, tambahan) {
+        var hasil = utama.slice();
+        var ada = {};
+        hasil.forEach(function (v) { ada[String(v).toLowerCase()] = true; });
+        tambahan.forEach(function (v) {
+            var s = String(v || "").trim();
+            if (s && !ada[s.toLowerCase()]) {
+                hasil.push(s);
+                ada[s.toLowerCase()] = true;
+            }
+        });
+        return hasil;
+    }
+
+    function pilihanTriwulan(ada) {
+        var contoh = ada.length ? String(ada[0]).trim() : "TW I";
+        var romawi = ["I", "II", "III", "IV"];
+        var baku = romawi.map(function (r, i) {
+            if (/^[1-4]$/.test(contoh)) return String(i + 1);
+            if (/^(iv|iii|ii|i)$/i.test(contoh)) return r;
+            return "TW " + r;
+        });
+        return gabung(baku, ada);
+    }
+
+    function pilihanTahun(ada) {
+        var sekarang = new Date().getFullYear();
+        var semua = gabung(ada.map(String), [String(sekarang)]);
+        return semua.sort(function (a, b) {
+            var x = parseInt(a, 10), y = parseInt(b, 10);
+            if (isNaN(x) || isNaN(y)) return String(b).localeCompare(String(a));
+            return y - x;
+        });
+    }
+
+    function buatDropdown(field, opsi, tanya, khususAngka) {
+        var input = field.querySelector("input");
+        var label = field.querySelector("label");
+
+        if (khususAngka) {
+            window._terapkanKunciAngka(input, false);
+        }
+
+        var wrap = document.createElement("div");
+        wrap.className = "sl-wrap";
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "input sl-btn is-placeholder";
+        btn.id = input.id + "_pilih";
+        btn.dataset.placeholder = tanya;
+        btn.setAttribute("aria-haspopup", "listbox");
+        btn.setAttribute("aria-expanded", "false");
+
+        var teksBtn = document.createElement("span");
+        teksBtn.textContent = tanya;
+
+        var caret = document.createElement("span");
+        caret.className = "sl-caret";
+        caret.textContent = "▼";
+
+        btn.appendChild(teksBtn);
+        btn.appendChild(caret);
+
+        var menu = document.createElement("div");
+        menu.className = "sl-menu";
+        menu.setAttribute("role", "listbox");
+        menu.hidden = true;
+
+        function tutupSlicer() {
+            menu.hidden = true;
+            btn.setAttribute("aria-expanded", "false");
+        }
+
+        function pilihOpsi(nilai, teks, itemEl) {
+            menu.querySelectorAll(".sl-item").forEach(function (el) {
+                el.classList.remove("is-selected");
+            });
+            if (itemEl) itemEl.classList.add("is-selected");
+
+            teksBtn.textContent = teks;
+            btn.classList.remove("is-placeholder");
+            btn.dataset.val = nilai;
+            tutupSlicer();
+
+            if (nilai === LAINNYA) {
+                input.style.display = "";
+                input.value = "";
+                input.placeholder = "Ketik " + (label ? label.textContent.toLowerCase() : field.dataset.h.toLowerCase()) + "…";
+                input.focus();
+            } else {
+                input.style.display = "none";
+                input.value = nilai;
+                bersihkanErrorField(field);
+            }
+            cekDataGanda();
+        }
+
+        function tambahItem(nilai, teks, ekstraKelas) {
+            var item = document.createElement("button");
+            item.type = "button";
+            item.className = "sl-item" + (ekstraKelas ? " " + ekstraKelas : "");
+            item.textContent = teks;
+            item.addEventListener("click", function () {
+                pilihOpsi(nilai, teks, item);
+            });
+            menu.appendChild(item);
+        }
+
+        opsi.forEach(function (v) { tambahItem(String(v), String(v)); });
+        tambahItem(LAINNYA, "( Data Terbaru )…", "is-lainnya");
+
+        input.addEventListener("input", function () {
+            bersihkanErrorField(field);
+            cekDataGanda();
+        });
+
+        btn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var akanBuka = menu.hidden;
+            panel.querySelectorAll(".sl-menu").forEach(function (m) { m.hidden = true; });
+            panel.querySelectorAll(".sl-btn").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+            menu.hidden = !akanBuka;
+            btn.setAttribute("aria-expanded", akanBuka ? "true" : "false");
+        });
+
+        wrap.appendChild(btn);
+        wrap.appendChild(menu);
+        wrap.appendChild(input);
+        field.appendChild(wrap);
+
+        input.style.display = "none";
+        input.value = "";
+
+        if (label) label.htmlFor = btn.id;
+    }
+
+    document.addEventListener("click", function (e) {
+        if (!e.target.closest(".sl-wrap")) {
+            panel.querySelectorAll(".sl-menu").forEach(function (m) { m.hidden = true; });
+            panel.querySelectorAll(".sl-btn").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+        }
+    });
+
+    // Autocomplete dengan hasil terurut sesuai abjad (A-Z)
+    function buatAutocomplete(field, getDaftarOpsi, placeholderTeks, teksKosong) {
+        var input = field.querySelector("input");
+        input.placeholder = placeholderTeks;
+
+        var wrap = document.createElement("div");
+        wrap.className = "ac-wrap";
+        field.insertBefore(wrap, input);
+        wrap.appendChild(input);
+
+        var menu = document.createElement("div");
+        menu.className = "ac-menu";
+        menu.hidden = true;
+        wrap.appendChild(menu);
+
+        var indeksAktif = -1;
+
+        function tutupMenu() {
+            menu.hidden = true;
+            indeksAktif = -1;
+        }
+
+        function sorotItem(baru) {
+            var items = menu.querySelectorAll(".ac-item");
+            if (!items.length) return;
+            indeksAktif = (baru + items.length) % items.length;
+            items.forEach(function (el, idx) {
+                el.classList.toggle("is-active", idx === indeksAktif);
+                if (idx === indeksAktif) el.scrollIntoView({ block: "nearest" });
+            });
+        }
+
+        function renderOpsi(kataKunci) {
+            var q = String(kataKunci || "").trim().toLowerCase();
+            var daftarOpsi = urutAbjad(getDaftarOpsi());
+            menu.innerHTML = "";
+            indeksAktif = -1;
+
+            var awalanCocok = [];
+            var mengandungCocok = [];
+
+            daftarOpsi.forEach(function (nama) {
+                var low = nama.toLowerCase();
+                if (!q || low.indexOf(q) === 0) {
+                    awalanCocok.push(nama);
+                } else if (low.indexOf(q) !== -1) {
+                    mengandungCocok.push(nama);
+                }
+            });
+
+            var hasil = awalanCocok.concat(mengandungCocok);
+
+            if (!hasil.length) {
+                var kosong = document.createElement("div");
+                kosong.className = "ac-empty";
+                kosong.textContent = teksKosong;
+                menu.appendChild(kosong);
+                menu.hidden = false;
+                return;
+            }
+
+            hasil.forEach(function (nama) {
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "ac-item";
+                btn.textContent = nama;
+                btn.addEventListener("mousedown", function (e) {
+                    e.preventDefault();
+                    input.value = nama;
+                    tutupMenu();
+                    bersihkanErrorField(field);
+                    cekDataGanda();
+                });
+                menu.appendChild(btn);
+            });
+
+            menu.hidden = false;
+        }
+
+        input.addEventListener("focus", function () { renderOpsi(input.value); });
+        input.addEventListener("input", function () {
+            renderOpsi(input.value);
+            bersihkanErrorField(field);
+            cekDataGanda();
+        });
+        input.addEventListener("blur", function () { setTimeout(tutupMenu, 120); });
+
+        input.addEventListener("keydown", function (e) {
+            if (menu.hidden) return;
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                sorotItem(indeksAktif + 1);
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                sorotItem(indeksAktif - 1);
+            } else if (e.key === "Enter" && indeksAktif >= 0) {
+                e.preventDefault();
+                e.stopPropagation();
+                var aktif = menu.querySelectorAll(".ac-item")[indeksAktif];
+                if (aktif) {
+                    input.value = aktif.textContent;
+                    tutupMenu();
+                    bersihkanErrorField(field);
+                    cekDataGanda();
+                }
+            } else if (e.key === "Escape") {
+                e.preventDefault();
+                tutupMenu();
+            }
+        });
+    }
+
+    sinkronDariTabel();
+
+    // Inisialisasi setiap field pada form Tambah
+    panel.querySelectorAll(".field").forEach(function (f) {
+        var headerAsli = f.dataset.h;
+        var k = kunciKolom(headerAsli);
+        var hb = window._bersihkanHeader(headerAsli);
+        var jenis = jenisKolom(headerAsli);
+        var input = f.querySelector("input");
+        var ada = Array.isArray(opsiKolom[headerAsli]) ? opsiKolom[headerAsli] : [];
+
+        if (jenis === "no") {
+            f.hidden = true;
+            input.value = String(hitungNomorBerikutnya());
+        } else if (jenis === "hidden_meta") {
+            f.hidden = true;
+            input.value = "";
+        } else if (jenis === "hidden_zero") {
+            f.hidden = true;
+            input.value = "0";
+        } else if (jenis === "tahun") {
+            buatDropdown(f, pilihanTahun(daftarTahun.length ? daftarTahun : ada), "Pilih tahun", true);
+        } else if (jenis === "triwulan") {
+            buatDropdown(f, pilihanTriwulan(ada), "Pilih triwulan", false);
+        } else if (jenis === "wilayah") {
+            ada.forEach(function (item) { tambahOpsiKolom(headerAsli, item); });
+            buatAutocomplete(
+                f,
+                function () { return urutAbjad(gabung(opsiPerKolom[k] || [], PROVINSI_DEFAULT)); },
+                "Pilih atau ketik " + hb + "…",
+                "Data " + hb + " baru (otomatis masuk pencarian)"
+            );
+        } else if (jenis === "jenis_kelamin") {
+            ada.forEach(function (item) { tambahOpsiKolom(headerAsli, item); });
+            buatAutocomplete(
+                f,
+                function () { return urutAbjad(gabung(opsiPerKolom[k] || [], KELAMIN_DEFAULT)); },
+                "Pilih atau ketik jenis kelamin…",
+                "Jenis kelamin baru (otomatis masuk pencarian)"
+            );
+        } else if (jenis === "benua") {
+            ada.forEach(function (item) { tambahOpsiKolom(headerAsli, item); });
+            buatAutocomplete(
+                f,
+                function () { return urutAbjad(gabung(opsiPerKolom[k] || [], BENUA_DEFAULT)); },
+                "Pilih atau ketik benua…",
+                "Benua baru (otomatis masuk pencarian)"
+            );
+        } else if (jenis === "warga_negara") {
+            ada.forEach(function (item) { tambahOpsiKolom(headerAsli, item); });
+            buatAutocomplete(
+                f,
+                function () { return urutAbjad(gabung(opsiPerKolom[k] || [], NEGARA_DEFAULT)); },
+                "Pilih atau ketik warga negara…",
+                "Warga negara baru (otomatis masuk pencarian)"
+            );
+        } else if (jenis === "jenis_narkoba") {
+            var lbl = f.querySelector("label");
+            if (lbl) lbl.textContent = "Jenis Narkoba";
+            ada.forEach(function (item) { tambahOpsiKolom(headerAsli, item); });
+            buatAutocomplete(
+                f,
+                function () { return urutAbjad(gabung(opsiPerKolom[k] || [], NARKOBA_DEFAULT)); },
+                "Pilih atau ketik jenis narkoba…",
+                "Jenis narkoba baru (otomatis masuk daftar pencarian)"
+            );
+        } else if (jenis === "dimensi") {
+            ada.forEach(function (item) { tambahOpsiKolom(headerAsli, item); });
+            buatAutocomplete(
+                f,
+                function () { return urutAbjad(opsiPerKolom[k] || []); },
+                "Pilih atau ketik " + hb + "…",
+                "Data " + hb + " baru (otomatis masuk pencarian)"
+            );
+        } else if (jenis === "angka_input" || jenis === "angka_bebas") {
+            input.value = "0";
+            window._terapkanKunciAngka(input, window._isKolomDesimal(headerAsli));
+
+            input.addEventListener("focus", function () {
+                if (input.value === "0") input.select();
+            });
+            input.addEventListener("blur", function () {
+                if (String(input.value).trim() === "" || input.value === ".") input.value = "0";
+                bersihkanErrorField(f);
+                if (jenis === "angka_input") hitungJumlahOtomatis();
+            });
+            input.addEventListener("input", function () {
+                bersihkanErrorField(f);
+                if (jenis === "angka_input") hitungJumlahOtomatis();
+            });
+        } else if (jenis === "jumlah") {
+            input.value = "0";
+            input.readOnly = true;
+            input.tabIndex = -1;
+        } else if (jenis === "catatan") {
+            fieldCatatan = f;
+            f.hidden = true;
+            if (btnToggleCatatan) btnToggleCatatan.hidden = false;
+        } else {
+            input.addEventListener("input", function () {
+                bersihkanErrorField(f);
+            });
+        }
+    });
+
+    if (btnToggleCatatan) {
+        btnToggleCatatan.addEventListener("click", function () {
+            if (!fieldCatatan) return;
+            var buka = fieldCatatan.hidden;
+            fieldCatatan.hidden = !buka;
+            btnToggleCatatan.textContent = buka ? "Sembunyikan catatan" : "+ Tambah catatan";
+            if (buka) fieldCatatan.querySelector("input").focus();
+        });
+    }
+
+    function kontrolAktif(field) {
+        if (field.hidden) return null;
+        var inp = field.querySelector("input");
+        if (inp && inp.readOnly) return null;
+        var btn = field.querySelector(".sl-btn");
+        if (btn && btn.dataset.val !== LAINNYA) return btn;
+        return inp;
+    }
+
+    function bersihkan(modePertahankanTahun) {
+        barisGandaTerdeteksi = null;
+        dupAlert.hidden = true;
+        emptyAlert.hidden = true;
+
+        if (fieldCatatan) {
+            fieldCatatan.hidden = true;
+            if (btnToggleCatatan) btnToggleCatatan.textContent = "+ Tambah catatan";
+        }
+
+        panel.querySelectorAll(".field").forEach(function (f) {
+            f.classList.remove("has-error");
+            f.removeAttribute("title");
+
+            var jenis = jenisKolom(f.dataset.h);
+            var input = f.querySelector("input");
+            var btn = f.querySelector(".sl-btn");
+            var slMenu = f.querySelector(".sl-menu");
+            var acMenu = f.querySelector(".ac-menu");
+
+            if (jenis === "no") {
+                input.value = String(hitungNomorBerikutnya());
+                return;
+            }
+
+            if (jenis === "hidden_zero") {
+                input.value = "0";
+                return;
+            }
+
+            if (modePertahankanTahun && (jenis === "tahun" || jenis === "triwulan")) {
+                return;
+            }
+
+            if (slMenu) {
+                slMenu.hidden = true;
+                slMenu.querySelectorAll(".sl-item").forEach(function (el) {
+                    el.classList.remove("is-selected");
+                });
+            }
+            if (acMenu) acMenu.hidden = true;
+
+            if (btn) {
+                btn.dataset.val = "";
+                btn.classList.add("is-placeholder");
+                btn.setAttribute("aria-expanded", "false");
+                btn.querySelector("span").textContent = btn.dataset.placeholder || "Pilih";
+                input.style.display = "none";
+                input.value = "";
+            } else if (jenis === "angka_input" || jenis === "angka_bebas" || jenis === "jumlah") {
+                input.value = "0";
+            } else {
+                input.value = "";
+            }
+        });
+    }
+
+    function fokusPertama(pertahankanTahun) {
+        var kandidat = Array.prototype.slice.call(panel.querySelectorAll(".field"));
+        for (var i = 0; i < kandidat.length; i++) {
+            var f = kandidat[i];
+            var j = jenisKolom(f.dataset.h);
+            if (pertahankanTahun && (j === "tahun" || j === "triwulan")) continue;
+            var ctrl = kontrolAktif(f);
+            if (ctrl) {
+                ctrl.focus();
+                if (ctrl.tagName === "INPUT") ctrl.select();
+                break;
+            }
+        }
+    }
+
+    document.getElementById("btnTambah").addEventListener("click", function () {
+        panel.hidden = !panel.hidden;
+        if (!panel.hidden) {
+            emptyAlert.hidden = true;
+            panel.querySelectorAll(".field").forEach(function (f) {
+                var j = jenisKolom(f.dataset.h);
+                if (j === "no") {
+                    f.querySelector("input").value = String(hitungNomorBerikutnya());
+                } else if (j === "hidden_zero") {
+                    f.querySelector("input").value = "0";
+                }
+            });
+            hitungJumlahOtomatis();
+            fokusPertama(false);
+        }
+    });
+
+    panel.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" || e.isComposing) return;
+        if (!e.target.matches(".field input, .field .sl-btn")) return;
+
+        e.preventDefault();
+
+        var daftar = Array.prototype.slice.call(panel.querySelectorAll(".field"))
+            .map(kontrolAktif)
+            .filter(Boolean);
+        var i = daftar.indexOf(e.target);
+        var tujuan = e.shiftKey ? i - 1 : i + 1;
+
+        if (tujuan >= 0 && tujuan < daftar.length) {
+            daftar[tujuan].focus();
+            if (daftar[tujuan].tagName === "INPUT") daftar[tujuan].select();
+        } else if (!e.shiftKey) {
+            document.getElementById("btnSimpanBaru").click();
+        }
+    });
+
+    document.getElementById("btnBatalBaru").addEventListener("click", function () {
+        bersihkan(false);
+        panel.hidden = true;
+    });
+
+    function sisipkanBarisKeTabel(rowArr, newIndex) {
+        var tbody = table.querySelector("tbody");
+        if (!tbody) return;
+        var emptyCell = tbody.querySelector(".empty-data");
+        if (emptyCell) emptyCell.closest("tr").remove();
+
+        var headers = Array.prototype.slice.call(table.querySelectorAll("thead th[data-h]"))
+            .map(function (th) { return th.dataset.h; });
+
+        var tr = document.createElement("tr");
+        if (newIndex !== undefined && newIndex !== null) {
+            tr.dataset.index = newIndex;
+        }
+
+        headers.forEach(function (h, idx) {
+            var td = document.createElement("td");
+            td.dataset.h = h;
+            if (isKolomTersembunyi(h)) {
+                td.classList.add("is-col-hidden");
+            }
+            var val = Array.isArray(rowArr) ? rowArr[idx] : (rowArr && rowArr[h]);
+            td.textContent = (val !== null && val !== undefined) ? String(val) : "";
+            tr.appendChild(td);
+        });
+
+        var tdAksi = document.createElement("td");
+        tdAksi.className = "col-aksi";
+        tdAksi.innerHTML =
+            '<div class="aksi">' +
+                '<button type="button" class="btn btn-sm btn-ghost js-ubah">Ubah</button>' +
+                '<button type="button" class="btn btn-sm btn-primary js-simpan" hidden>Simpan</button>' +
+                '<button type="button" class="btn btn-sm btn-ghost js-batal" hidden>Batal</button>' +
+                '{% if can_delete %}<button type="button" class="btn btn-sm btn-danger js-hapus">Hapus</button>{% endif %}' +
+            '</div>';
+        tr.appendChild(tdAksi);
+        tbody.appendChild(tr);
+    }
+
+    function prosesSimpan(tambahLagi) {
+        var nomorDipakai = hitungNomorBerikutnya();
+        panel.querySelectorAll(".field").forEach(function (f) {
+            var j = jenisKolom(f.dataset.h);
+            var inp = f.querySelector("input");
+            if (j === "no") inp.value = String(nomorDipakai);
+            if (j === "hidden_zero") inp.value = "0";
+            if ((j === "angka_input" || j === "angka_bebas") && (String(inp.value).trim() === "" || inp.value === ".")) inp.value = "0";
+        });
+        hitungJumlahOtomatis();
+
+        if (!validasiKolomKosong()) {
+            return;
+        }
+
+        var values = {};
+        panel.querySelectorAll(".field").forEach(function (f) {
+            values[f.dataset.h] = f.querySelector("input").value;
+        });
+
+        fetch(urlTambah, {
+            method: "POST",
+            headers: { "X-CSRFToken": csrf, "Content-Type": "application/json" },
+            body: JSON.stringify({ values: values })
+        })
+            .then(function (r) {
+                return r.json().then(function (j) { return { ok: r.ok, data: j }; });
+            })
+            .then(function (res) {
+                if (res.ok) {
+                    Object.keys(values).forEach(function (h) {
+                        var j = jenisKolom(h);
+                        if (isKolomAutocomplete(j)) {
+                            tambahOpsiKolom(h, values[h]);
+                        }
+                    });
+
+                    if (!tambahLagi) {
+                        location.reload();
+                        return;
+                    }
+                    nomorTerakhirCache = nomorDipakai;
+                    sisipkanBarisKeTabel(res.data.row || values, res.data.index);
+                    bersihkan(true);
+                    fokusPertama(true);
+                    pesan("Baris disimpan. Silakan lanjut isi data berikutnya.", false);
+                    return;
+                }
+                var fields = res.data.fields || {};
+                panel.querySelectorAll(".field").forEach(function (f) {
+                    var galat = fields[f.dataset.h];
+                    f.classList.toggle("has-error", !!galat);
+                    if (galat) f.title = galat;
+                });
+                pesan(res.data.error || "Gagal menambah baris.", true);
+            })
+            .catch(function () { pesan("Tidak dapat terhubung ke server.", true); });
+    }
+
+    document.getElementById("btnSimpanBaru").addEventListener("click", function () {
+        prosesSimpan(false);
+    });
+
+    document.getElementById("btnSimpanLagi").addEventListener("click", function () {
+        prosesSimpan(true);
+    });
+
+    document.getElementById("btnUploadSheet").addEventListener("click", function () {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener("change", function () {
+        if (!fileInput.files.length) return;
+        var nama = fileInput.files[0].name;
+        var ok = confirm(
+            "Tambahkan data dari \"" + nama + "\" ke sheet \"" + namaSheet + "\"?\n\n" +
+            "Kolom di file harus sama dengan kolom sheet ini. " +
+            "Baris akan ditambahkan; data yang sudah ada tidak dihapus."
+        );
+        if (ok) {
+            document.getElementById("uploadSheetForm").submit();
+        } else {
+            fileInput.value = "";
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,520 @@
+{% load static sidebar_tags %}
+<style>
+    /* Judul grup sidebar yang bisa dibuka/ditutup */
+    .sb h4 {
+        margin-top: 14px;
+        margin-bottom: 6px;
+    }
+    .sb h4 .sb-toggle {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 8px;
+        width: 100%; margin: 0; padding: 0;
+        background: none; border: 0; cursor: pointer; text-align: left;
+        font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
+    }
+    .sb h4 .sb-toggle:hover { color: var(--tx); }
+    .sb .sb-caret {
+        width: 0; height: 0; flex: none;
+        border-left: 4px solid transparent; border-right: 4px solid transparent;
+        border-top: 5px solid currentColor;
+        transition: transform .15s;
+    }
+    .sb .sb-toggle[aria-expanded="true"] .sb-caret { transform: rotate(180deg); }
+    .sb .sb-items { display: flex; flex-direction: column; gap: 4px; }
+    .sb .sb-items[hidden] { display: none; }
+
+    /* Jarak antara Dashboard Tahunan ke daftar bidang di bawahnya */
+    .sb .sb-tahunan-link {
+        margin-bottom: 14px;
+    }
+
+    /* Menurunkan posisi Dashboard Triwulanan & jarak ke daftar bidang di bawahnya */
+    .sb .sb-triwulan-link {
+        margin-top: 48px;
+        margin-bottom: 14px;
+    }
+
+    /* Pemisah sebelum bagian Administrasi */
+    .sb .sb-admin-head {
+        margin-top: 28px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(128, 128, 128, 0.25);
+    }
+
+/* Menurunkan posisi Dashboard Triwulanan & memberi garis pembatas bawah untuk Proyeksi */
+ 
+
+    /* Pemisah sebelum bagian Proyeksi GM(1,1) & Administrasi */
+    .sb .sb-proyeksi-head,
+    .sb .sb-admin-head {
+        margin-top: 28px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(128, 128, 128, 0.25);
+    }
+    /* Pemisah dan jarak sebelum Dashboard Triwulanan (tanpa membesarkan kotak link) */
+    /* Pembungkus garis pemisah sebelum Dashboard Triwulanan */
+    .sb .sb-triwulan-wrap {
+        margin-top: 28px;
+        margin-bottom: 14px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(128, 128, 128, 0.25);
+    }
+
+    /* Reset padding/border bawaan dan sejajarkan ikon + teks tepat di tengah vertikal */
+    .sb .sb-triwulan-wrap .sb-triwulan-link {
+        display: flex;
+        align-items: center;
+        margin: 0;
+        padding-top: 9px;
+        padding-bottom: 9px;
+        border-top: 0;
+        white-space: nowrap;
+        line-height: 1.2;
+    }
+
+    .sb .sb-triwulan-wrap .sb-triwulan-link svg {
+        flex-shrink: 0;
+    }
+</style>
+{% with u=nav_aktif %}
+<nav class="sb" aria-label="Pilihan dashboard">
+
+    <div class="sb-top">
+        <a href="{% url 'home' %}" class="brand">
+            <img src="{% static 'dashboard/images/logo-bnn.png' %}" alt="" class="brand-logo">
+            <span>Portal BNN</span>
+        </a>
+        <!-- ini di hide notifnya -->
+        {% if is_superadmin %}
+        <div class="notif" style="display: none;">
+            <button type="button" class="notif-btn" id="notifBtn" aria-label="Notifikasi permintaan akses" aria-expanded="false">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10.3 21a1.9 1.9 0 003.4 0"/></svg>
+                <span class="notif-badge" id="notifCount"{% if not pending_count %} hidden{% endif %}>{{ pending_count|default:0 }}</span>
+            </button>
+            <div class="notif-panel" id="notifPanel" hidden>
+                <div class="notif-head">Permintaan akses</div>
+                <div id="notifList">
+                    {% for p in pending_latest %}
+                    <a href="{% url 'persetujuan' %}" class="notif-item">
+                        <strong>{{ p.nama_tampil }}</strong>
+                        <span>{{ p.user.username }}{% if p.instansi %} · {{ p.instansi }}{% endif %}</span>
+                        <em>{{ p.dibuat|date:"d-m-Y H:i" }}</em>
+                    </a>
+                    {% empty %}
+                    <p class="notif-empty">Tidak ada permintaan baru.</p>
+                    {% endfor %}
+                </div>
+                <a href="{% url 'persetujuan' %}" class="notif-all">Buka halaman persetujuan</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <a href="{% url 'home' %}" class="sb-tahunan-link"{% if u == 'home' %} aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Dashboard Tahunan
+    </a>
+
+    <h4>
+        <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="grpPemberantasan">
+            Bidang Pemberantasan <span class="sb-caret" aria-hidden="true"></span>
+        </button>
+    </h4>
+
+    <div class="sb-items" id="grpPemberantasan" hidden>
+        {% id_bidang 'pemberantasan' nav_id as id_pemberantasan %}
+        {% if id_pemberantasan %}
+        <a href="{% url 'detail' id_pemberantasan %}"{% if u == 'detail' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4z"/></svg>Kasus Narkoba
+        </a>
+        <a href="{% url 'tersangka' id_pemberantasan %}"{% if u == 'tersangka' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 00-3.5-3.5h-5A3.5 3.5 0 004 18.5V20M10 11a3 3 0 100-6 3 3 0 000 6zM20 20v-1.5a3.5 3.5 0 00-2.5-3.3M15.5 5.2a3 3 0 010 5.6"/></svg>Tersangka
+        </a>
+        <a href="{% url 'barang_bukti' id_pemberantasan %}"{% if u == 'barang_bukti' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg>Barang Bukti
+        </a>
+        <a href="{% url 'tindak_pidana' id_pemberantasan %}"{% if u == 'tindak_pidana' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3.5 3.5 0 006 0L5 7zM19 7l-3 7a3.5 3.5 0 006 0l-3-7z"/></svg>TPPU
+        </a>
+        <a href="{% url 'napi_tahanan' id_pemberantasan %}"{% if u == 'napi_tahanan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 118 0v3M12 15v2"/></svg>Napi dan Tahanan
+        </a>
+        <a href="{% url 'tahanan_bnn' id_pemberantasan %}"{% if u == 'tahanan_bnn' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6M9 10h6"/></svg>Tahanan BNN
+        </a>
+        <a href="{% url 'tat' id_pemberantasan %}"{% if u == 'tat' %} aria-current="page"{% endif %} title="Tim Asesmen Terpadu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6a1 1 0 011 1v1h2a1 1 0 011 1v14a1 1 0 01-1 1H6a1 1 0 01-1-1V6a1 1 0 011-1h2V4a1 1 0 011-1zM9 12h6M9 16h4"/></svg>Tim Asesmen Terpadu
+        </a>
+        {% else %}
+        <span class="dis">Belum ada data<em>Upload dulu</em></span>
+        {% endif %}
+    </div>
+
+    <h4>
+        <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="grpPemberdayaan">
+            Bidang Pemberdayaan Masyarakat <span class="sb-caret" aria-hidden="true"></span>
+        </button>
+    </h4>
+
+    <div class="sb-items" id="grpPemberdayaan" hidden>
+        {% id_bidang 'pemberdayaan' nav_id as id_pemberdayaan %}
+        {% if id_pemberdayaan %}
+        <a href="{% url 'pemberdayaan' id_pemberdayaan %}"{% if u == 'pemberdayaan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><path d="M12 6.5v3.5M12 12.5h.01"/></svg>Kawasan Rawan Narkoba
+        </a>
+        <a href="{% url 'bimtek' id_pemberdayaan %}"{% if u == 'bimtek' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18"/><path d="M5 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4"/><path d="M12 15v4"/><path d="M8 20h8"/><path d="M9 11l2-2 2 1.5 2-3"/></svg>Bimbingan Teknis
+        </a>
+        <a href="{% url 'bangpas' id_pemberdayaan %}"{% if u == 'bangpas' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6 1.2 0 2.3.2 3.3.6"/><path d="M18 21v-7"/><path d="M15 17l3-3 3 3"/></svg>Pengembangan Kapasitas
+        </a>
+        <a href="{% url 'urin' id_pemberdayaan %}"{% if u == 'urin' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8"/><path d="M9 3v14a3 3 0 0 0 6 0V3"/><path d="M9 12h6"/></svg>Tes Urin
+        </a>
+        <a href="{% url 'petani' id_pemberdayaan %}"{% if u == 'petani' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M12 21v-9"/><path d="M12 12c0-3.5-2.5-6-6-6 0 3.5 2.5 6 6 6z"/><path d="M12 14c0-3 2-5 5.5-5 0 3-2 5-5.5 5z"/></svg>Petani Diberdayakan
+        </a>
+        <a href="{% url 'profesi_perkotaan' id_pemberdayaan %}"{% if u == 'profesi_perkotaan' %} aria-current="page"{% endif %} style="display: none;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M8 12h8"/><path d="M14 10l2 2-2 2"/><path d="M16 17H8"/><path d="M10 15l-2 2 2 2"/></svg>Alih Profesi
+        </a>
+        <a href="{% url 'intervensi' id_pemberdayaan %}"{% if u == 'intervensi' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><path d="M9 10l2 2 4-4"/></svg>Kawasan Rawan Diintervensi
+        </a>
+        {% else %}
+        <span class="dis">Belum ada data <em>Upload dulu</em></span>
+        {% endif %}
+    </div>
+
+    <h4>
+        <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="grpPencegahan">
+            Bidang Pencegahan <span class="sb-caret" aria-hidden="true"></span>
+        </button>
+    </h4>
+    <div class="sb-items" id="grpPencegahan" hidden>
+        {% id_bidang 'pencegahan' nav_id as id_pencegahan %}
+        {% if id_pencegahan %}
+        <a href="{% url 'pencegahan' id_pencegahan %}"{% if u == 'pencegahan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3zM12 8v5M12 16h.01"/></svg>KIE Keliling P4GN
+        </a>
+        <a href="{% url 'diseminasi_media' id_pencegahan %}"{% if u == 'diseminasi_media' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4a1 1 0 0 0 1 1h3l9 5V4L7 9H4a1 1 0 0 0-1 1z"/><path d="M19 9a4 4 0 0 1 0 6"/><path d="M7 15l1.5 5h2.5l-1.5-5"/></svg>Diseminasi Informasi Media
+        </a>
+        <a href="{% url 'relawan_anti' id_pencegahan %}"{% if u == 'relawan_anti' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6"/><path d="M18 14.4c2 .7 3.5 2.4 3.5 5.6"/></svg>Relawan Anti Narkoba
+        </a>
+        {% else %}
+        <span class="dis">Belum ada data<em>Upload dulu</em></span>
+        {% endif %}
+    </div>
+
+    <h4>
+        <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="grpRehabilitasi">
+            Bidang Rehabilitasi <span class="sb-caret" aria-hidden="true"></span>
+        </button>
+    </h4>
+    <div class="sb-items" id="grpRehabilitasi" hidden>
+        {% id_bidang 'rehabilitasi' nav_id as id_rehabilitasi %}
+        {% if id_rehabilitasi %}
+        <a href="{% url 'rehabilitasi' id_rehabilitasi %}"{% if u == 'rehabilitasi' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3zM12 8v5M12 16h.01"/></svg>Pasien Rehabilitasi
+        </a>
+        <a href="{% url 'agen_pemulihan' id_rehabilitasi %}"{% if u == 'agen_pemulihan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6 1.2 0 2.3.2 3.3.6"/><path d="M18 21s-3.5-2.2-3.5-4.7a2 2 0 0 1 3.5-1.3 2 2 0 0 1 3.5 1.3C21.5 18.8 18 21 18 21z"/></svg>Agen Pemulihan
+        </a>
+        <a href="{% url 'hiv_aids' id_rehabilitasi %}"{% if u == 'hiv_aids' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-2.5 0-4 1.8-4 4 0 3.5 4 6 4 6s4-2.5 4-6c0-2.2-1.5-4-4-4z"/><path d="M12 13l-4 8"/><path d="M12 13l4 8"/></svg>HIV/AIDS
+        </a>
+        <a href="{% url 'rehabilitasi_sosial' id_rehabilitasi %}"{% if u == 'rehabilitasi_sosial' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M12 17s-3-1.8-3-3.9a1.7 1.7 0 0 1 3-1.1 1.7 1.7 0 0 1 3 1.1c0 2.1-3 3.9-3 3.9z"/></svg>Rehabilitasi Sosial
+        </a>
+        {% else %}
+        <span class="dis">Belum ada data<em>Upload dulu</em></span>
+        {% endif %}
+    </div>
+
+  <!-- Bagian PROYEKSI GM(1,1) -->
+    {% url 'proyeksi_pemberantasan' as proj_pemberantasan %}
+    {% url 'proyeksi_rehabilitasi' as proj_rehabilitasi %}
+
+    <h4 class="sb-proyeksi-head">
+        <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="grpProyeksi">
+            Proyeksi GM(1,1) <span class="sb-caret" aria-hidden="true"></span>
+        </button>
+    </h4>
+    <div class="sb-items" id="grpProyeksi" hidden>
+        {% if proj_pemberantasan %}
+        <a href="{{ proj_pemberantasan }}"{% if u == 'proyeksi_pemberantasan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>Proyeksi Pemberantasan
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Proyeksi Pemberantasan belum dibuat</em></span>
+        {% endif %}
+
+        {% if proj_rehabilitasi %}
+        <a href="{{ proj_rehabilitasi }}"{% if u == 'proyeksi_rehabilitasi' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l3-3 4 2 6-7"/></svg>Proyeksi Rehabilitasi
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Proyeksi Rehabilitasi belum dibuat</em></span>
+        {% endif %}
+    </div>
+
+    
+    <!-- Bagian TRIWULANAN -->
+    <div class="sb-triwulan-wrap">
+        <a href="{% url 'home_triwulan' %}" class="sb-triwulan-link"{% if u == 'home_triwulan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M12 9v12M3 15h18"/></svg>Dashboard Triwulanan
+        </a>
+    </div>
+
+    {% comment %}
+        Menu dashboard triwulanan per bidang.
+        Bentuk "url ... as variabel" tidak error bila nama URL-nya belum didaftarkan
+        di urls.py: selama belum ada, item menampilkan "Segera hadir"; begitu URL-nya
+        ditambahkan, tautan otomatis aktif tanpa mengubah file ini.
+        Memakai URL "_terbaru" (tanpa id) agar tidak bergantung pada nav_id tahunan.
+    {% endcomment %}
+    {% url 'detail_triwulan_terbaru' as tw_pemberantasan %}
+    {% url 'tersangka_tw_terbaru' as tw_tersangka %}
+    {% url 'barang_bukti_tw_terbaru' as tw_barang_bukti %}
+    {% url 'tahanan_tw_terbaru' as tw_tahanan %}
+    {% url 'napi_tahanan_tw_terbaru' as tw_napi_tahanan %}
+    {% url 'pemberdayaan_triwulan_terbaru' as tw_pemberdayaan %}
+    {% url 'bangpas_tw_terbaru' as tw_bangpas %}
+    {% url 'pencegahan_triwulan_terbaru' as tw_pencegahan %}
+    {% url 'rehabilitasi_triwulan_terbaru' as tw_rehabilitasi %}
+
+
+    <h4>
+        <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="grpTwPemberantasan" title="Bidang Pemberantasan (Triwulanan)">
+            Bidang Pemberantasan (TW) <span class="sb-caret" aria-hidden="true"></span>
+        </button>
+    </h4>
+    <div class="sb-items" id="grpTwPemberantasan" hidden>
+        {% if tw_pemberantasan %}
+        <a href="{{ tw_pemberantasan }}"{% if u == 'detail_triwulan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4z"/></svg>Kasus Narkoba
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Kasus Narkoba Triwulanan belum dibuat</em></span>
+        {% endif %}
+
+        {% if tw_tersangka %}
+        <a href="{{ tw_tersangka }}"{% if u == 'tersangka_tw' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Tersangka
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Tersangka Triwulanan belum dibuat</em></span>
+        {% endif %}
+
+        {% if tw_barang_bukti %}
+        <a href="{{ tw_barang_bukti }}"{% if u == 'barang_bukti_tw' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg>Barang Bukti
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Barang Bukti Triwulanan belum dibuat</em></span>
+        {% endif %}
+
+        {% if tw_tahanan %}
+        <a href="{{ tw_tahanan }}"{% if u == 'tahanan_tw' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M12 4v16M16 4v16"/></svg>Tahanan
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Tahanan BNN Triwulanan belum dibuat</em></span>
+        {% endif %}
+
+        {% if tw_napi_tahanan %}
+        <a href="{{ tw_napi_tahanan }}"{% if u == 'napi_tahanan_tw' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 10h18"/></svg>Napi &amp; Tahanan
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Napi &amp; Tahanan Triwulanan belum dibuat</em></span>
+        {% endif %}
+    </div>
+    <h4>
+        <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="grpTwPemberdayaan" title="Bidang Pemberdayaan Masyarakat (Triwulanan)">
+            Bidang Pemberdayaan Masyarakat (TW) <span class="sb-caret" aria-hidden="true"></span>
+        </button>
+    </h4>
+    <div class="sb-items" id="grpTwPemberdayaan" hidden>
+        {% if tw_pemberdayaan %}
+        <a href="{{ tw_pemberdayaan }}"{% if u == 'pemberdayaan_triwulan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v5l-4.5 7.5A2 2 0 007.2 18.5h9.6a2 2 0 001.7-3L14 8V3"/></svg>Tes Urin
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Tes Urin Triwulanan belum dibuat</em></span>
+        {% endif %}
+
+        {% if tw_bangpas %}
+        <a href="{{ tw_bangpas }}"{% if u == 'bangpas_tw' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Pengembangan Kapasitas
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Pengembangan Kapasitas Triwulanan belum dibuat</em></span>
+        {% endif %}
+    </div>
+
+    <h4>
+        <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="grpTwPencegahan" title="Bidang Pencegahan (Triwulanan)">
+            Bidang Pencegahan (TW) <span class="sb-caret" aria-hidden="true"></span>
+        </button>
+    </h4>
+    <div class="sb-items" id="grpTwPencegahan" hidden>
+        {% if tw_pencegahan %}
+        <a href="{{ tw_pencegahan }}"{% if u == 'pencegahan_triwulan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/></svg>KIE Keliling P4GN
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Bidang Pencegahan Triwulanan belum dibuat</em></span>
+        {% endif %}
+    </div>
+
+    <h4>
+        <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="grpTwRehabilitasi" title="Bidang Rehabilitasi (Triwulanan)">
+            Bidang Rehabilitasi (TW) <span class="sb-caret" aria-hidden="true"></span>
+        </button>
+    </h4>
+    <div class="sb-items" id="grpTwRehabilitasi" hidden>
+        {% if tw_rehabilitasi %}
+        <a href="{{ tw_rehabilitasi }}"{% if u == 'rehabilitasi_triwulan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.6-7 10-7 10z"/></svg>Pasien Rehabilitasi
+        </a>
+        {% else %}
+        <span class="dis">Segera hadir<em>Dashboard Bidang Rehabilitasi Triwulanan belum dibuat</em></span>
+        {% endif %}
+    </div>
+
+
+
+    {% if is_superadmin %}
+    <h4 class="sb-admin-head">
+        <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="grpAdministrasi">
+            Administrasi <span class="sb-caret" aria-hidden="true"></span>
+        </button>
+    </h4>
+    <div class="sb-items" id="grpAdministrasi" hidden>
+        <a href="{% url 'persetujuan' %}"{% if u == 'persetujuan' %} aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/></svg>Daftar Pengguna
+            <span class="count-pill" id="sbPendingCount"{% if not pending_count %} hidden{% endif %}>{{ pending_count|default:0 }}</span>
+        </a>
+        <a href="{% url 'pengguna' %}"{% if u == 'pengguna' %} aria-current="page"{% endif %} style="display: none;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 20v-1.5a3.5 3.5 0 00-3.5-3.5h-7A3.5 3.5 0 003 18.5V20M10 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM21 20v-1.5a3.5 3.5 0 00-2.5-3.3M16 4.2a3.5 3.5 0 010 6.6"/></svg>Kelola Pengguna
+        </a>
+    </div>
+    {% endif %}
+
+    {% include 'dashboard/_profile_menu.html' %}
+
+</nav>
+{% endwith %}
+
+{% if messages %}
+<div class="toasts" id="toasts">
+    {% for message in messages %}
+    <div class="toast toast-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<script>
+    // Hak akses dari server; dipakai tombol Download Excel di tiap dashboard.
+    window.CAN_DOWNLOAD = {{ can_download|yesno:"true,false" }};
+
+    (function () {
+        var toasts = document.getElementById("toasts");
+        if (toasts) setTimeout(function () { toasts.classList.add("hide"); }, 6000);
+    })();
+
+    // Grup menu (Bidang Pemberantasan, Triwulanan per bidang, Administrasi): tertutup secara bawaan,
+    // terbuka otomatis bila halaman yang sedang dibuka ada di dalamnya.
+    (function () {
+        document.querySelectorAll(".sb-toggle").forEach(function (btn) {
+            var grup = document.getElementById(btn.getAttribute("aria-controls"));
+            if (!grup) return;
+
+            function atur(buka) {
+                grup.hidden = !buka;
+                btn.setAttribute("aria-expanded", buka ? "true" : "false");
+            }
+
+            atur(!!grup.querySelector("a[aria-current]"));
+
+            btn.addEventListener("click", function () { atur(grup.hidden); });
+        });
+    })();
+</script>
+
+{% if is_superadmin %}
+<script>
+    // Lonceng notifikasi Super Admin: dicek berkala tanpa memuat ulang halaman.
+    (function () {
+        var btn = document.getElementById("notifBtn");
+        var panel = document.getElementById("notifPanel");
+        var badge = document.getElementById("notifCount");
+        var pill = document.getElementById("sbPendingCount");
+        var list = document.getElementById("notifList");
+        if (!btn) return;
+
+        btn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var buka = panel.hidden;
+            panel.hidden = !buka;
+            btn.setAttribute("aria-expanded", buka ? "true" : "false");
+        });
+        document.addEventListener("click", function (e) {
+            if (!panel.hidden && !panel.contains(e.target)) {
+                panel.hidden = true;
+                btn.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        function tampil(n) {
+            [badge, pill].forEach(function (el) {
+                if (!el) return;
+                el.textContent = n;
+                el.hidden = n === 0;
+            });
+        }
+
+        function isi(items) {
+            list.textContent = "";
+            if (!items.length) {
+                var p = document.createElement("p");
+                p.className = "notif-empty";
+                p.textContent = "Tidak ada permintaan baru.";
+                list.appendChild(p);
+                return;
+            }
+            items.forEach(function (it) {
+                var a = document.createElement("a");
+                a.href = "{% url 'persetujuan' %}";
+                a.className = "notif-item";
+                var s = document.createElement("strong"); s.textContent = it.nama;
+                var sp = document.createElement("span");
+                sp.textContent = it.username + (it.instansi ? " · " + it.instansi : "");
+                var em = document.createElement("em"); em.textContent = it.waktu;
+                a.appendChild(s); a.appendChild(sp); a.appendChild(em);
+                list.appendChild(a);
+            });
+        }
+
+        var terakhir = {{ pending_count|default:0 }};
+
+        function cek() {
+            fetch("{% url 'notifikasi' %}", { headers: { "Accept": "application/json" } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                    if (!d) return;
+                    tampil(d.count);
+                    isi(d.items);
+                    if (d.count > terakhir) {
+                        btn.classList.add("ring");
+                        setTimeout(function () { btn.classList.remove("ring"); }, 4000);
+                    }
+                    terakhir = d.count;
+                })
+                .catch(function () {});
+        }
+        setInterval(cek, 30000);
+    })();
+</script>
+{% endif %}

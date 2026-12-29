@@ -1,0 +1,1090 @@
+/* ========================================
+   PENGATURAN DASAR
+======================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #102f56;
+    color: white;
+    padding: 10px;
+}
+
+.dashboard {
+    width: 100%;
+    max-width: 1600px;
+    margin: auto;
+}
+
+/* ========================================
+   HEADER
+======================================== */
+
+.header {
+    min-height: 80px;
+    background: #0869a5;
+    border: 3px solid #071b2d;
+    border-radius: 18px;
+    position: relative;
+    text-align: center;
+    padding: 9px 110px;
+}
+
+.header h1 {
+    font-family: Georgia, serif;
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+.header h2 {
+    font-family: Georgia, serif;
+    font-size: 19px;
+}
+
+.logo {
+    position: absolute;
+    right: 5px;
+    top: 3px;
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    border-radius: 50%;
+}
+
+/* ========================================
+   NAVIGASI
+======================================== */
+
+.navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 2px 12px;
+}
+
+.page-label {
+    background: #0869a5;
+    border: 2px solid #071b2d;
+    border-radius: 20px;
+    padding: 9px 13px;
+    font-family: Georgia, serif;
+    font-size: 14px;
+}
+
+.nav-buttons {
+    display: flex;
+    gap: 5px;
+}
+
+.btn-home,
+.btn-reset {
+    min-width: 220px;
+    padding: 10px;
+    border-radius: 20px;
+    border: 3px solid #071b2d;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.btn-home {
+    background: #08a9e5;
+}
+
+.btn-reset {
+    background: #df3030;
+}
+
+/* ========================================
+   FILTER DAN SLICER
+======================================== */
+
+.filter-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 30px;
+    align-items: flex-start;
+    margin: 10px 2px;
+    position: relative;
+    z-index: 10;
+}
+
+.filter-box {
+    width: 225px;
+    position: relative;
+}
+
+.filter-button {
+    width: 100%;
+    height: 38px;
+    background: #0869a5;
+    color: white;
+    border: 2px solid #071b2d;
+    border-radius: 25px;
+    padding: 0 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.filter-button:hover {
+    background: #087fbe;
+}
+
+.filter-button span:last-child {
+    font-size: 10px;
+}
+
+/* DROPDOWN */
+
+.dropdown {
+    display: none;
+    position: absolute;
+    top: 43px;
+    left: 0;
+    width: 100%;
+    min-width: 225px;
+    max-height: 365px;
+    background: #0870ad;
+    border: 2px solid #075b8e;
+    border-radius: 17px;
+    box-shadow: 0 5px 15px rgba(0,0,0,.35);
+    overflow: hidden;
+    color: white;
+}
+
+.dropdown.active {
+    display: block;
+}
+
+.dropdown-header {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px;
+    font-size: 11px;
+    font-weight: bold;
+    background: #075e96;
+}
+
+.search-box {
+    width: calc(100% - 20px);
+    margin: 8px 10px;
+    padding: 8px;
+    border: none;
+    outline: none;
+    border-radius: 7px;
+    background: #08649e;
+    color: white;
+    font-size: 11px;
+}
+
+.search-box::placeholder {
+    color: #c7e6f7;
+}
+
+.dropdown-list {
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 0 10px 10px;
+}
+
+.dropdown-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.dropdown-list::-webkit-scrollbar-thumb {
+    background: #b4d7eb;
+    border-radius: 10px;
+}
+
+.filter-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 2px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.filter-option:hover {
+    background: rgba(255,255,255,.12);
+}
+
+.option-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.option-left label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.filter-option input {
+    accent-color: #438dff;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+}
+
+.option-count {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.dropdown-footer {
+    padding: 8px 10px;
+    background: #075e96;
+    font-size: 10px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.dropdown-footer button {
+    background: transparent;
+    color: white;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+/* ========================================
+   STATISTIK
+======================================== */
+
+.statistics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+    margin: 5px 2px 15px;
+}
+
+.stat-card {
+    min-height: 87px;
+    background: #0869a5;
+    border: 2px solid #071b2d;
+    border-radius: 20px;
+    text-align: center;
+    padding: 8px;
+}
+
+.stat-card p {
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: #d5e7f4;
+}
+
+.stat-card h2 {
+    font-size: 34px;
+    font-weight: normal;
+}
+
+/* ========================================
+   GRAFIK
+======================================== */
+
+.chart-section {
+    margin-top: 15px;
+    background: #e3e9ef;
+    border: 2px solid #0874ad;
+    padding: 15px;
+    border-radius: 8px;
+    color: #173b5c;
+}
+
+.chart-title {
+    text-align: center;
+    font-family: Georgia, serif;
+    font-size: 15px;
+    margin-bottom: 15px;
+}
+
+.chart-controls {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.chart-controls select {
+    padding: 8px;
+    border: 1px solid #0874ad;
+    border-radius: 6px;
+}
+
+.chart-wrapper {
+    width: 100%;
+    height: 420px;
+    position: relative;
+}
+
+.empty-message {
+    text-align: center;
+    padding: 25px;
+    color: #52677b;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media(max-width: 900px) {
+    .statistics {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .filter-container {
+        gap: 12px;
+    }
+
+    .navigation {
+        flex-wrap: wrap;
+    }
+
+    .nav-buttons {
+        width: 100%;
+    }
+
+    .btn-home,
+    .btn-reset {
+        min-width: 0;
+        flex: 1;
+    }
+}
+
+@media(max-width: 550px) {
+    .header {
+        padding: 15px 75px 15px 8px;
+    }
+
+    .header h1 {
+        font-size: 15px;
+    }
+
+    .header h2 {
+        font-size: 13px;
+    }
+
+    .logo {
+        width: 60px;
+        height: 60px;
+    }
+
+    .filter-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .filter-box {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .dropdown {
+        min-width: 180px;
+    }
+
+    .statistics {
+        gap: 8px;
+    }
+
+    .stat-card p {
+        font-size: 12px;
+    }
+
+    .stat-card h2 {
+        font-size: 24px;
+    }
+
+    .chart-wrapper {
+        height: 300px;
+    }
+}
+
+
+/* ========================================
+   GRAFIK TAMBAHAN
+======================================== */
+
+.additional-charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+    margin-bottom: 15px;
+}
+
+.additional-chart-card {
+    background: #0869a5;
+    border: 2px solid #071b2d;
+    border-radius: 5px;
+    padding: 10px;
+    min-width: 0;
+    color: white;
+}
+
+.additional-chart-card h3 {
+    text-align: center;
+    font-family: Georgia, serif;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.additional-chart-wrapper {
+    position: relative;
+    width: 100%;
+    height: 250px;
+}
+
+.chart-empty {
+    display: none;
+    text-align: center;
+    padding: 20px;
+    color: white;
+    font-size: 12px;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 900px) {
+    .additional-charts {
+        grid-template-columns: 1fr;
+    }
+
+    .additional-chart-wrapper {
+        height: 300px;
+    }
+}
+
+@media(max-width: 550px) {
+    .additional-chart-wrapper {
+        height: 250px;
+    }
+}
+
+
+
+
+/* ========================================
+   TABEL REKAP KASUS NARKOBA
+======================================== */
+
+.table-section {
+    width: 100%;
+    margin-top: 12px;
+    margin-bottom: 15px;
+    background: #102f56;
+    border: 2px solid #071b2d;
+    border-radius: 8px;
+    overflow: hidden;
+    color: white;
+    position: relative;
+}
+
+/* JUDUL TABEL */
+
+.table-title {
+    text-align: center;
+    font-family: Georgia, serif;
+    font-size: 15px;
+    padding: 10px;
+    background: #102f56;
+}
+
+/* INFORMASI TABEL */
+
+.table-filter-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: #173d68;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+/* ========================================
+   AREA SCROLL
+======================================== */
+
+.table-responsive {
+    width: 100%;
+    height: auto;
+    max-height: 430px;
+    overflow: auto;
+    position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+
+    /* Scrollbar tampil (scroll ke samping) */
+    scrollbar-width: thin;
+    scrollbar-color: #2e4062 transparent;
+}
+
+.table-responsive::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #2e4062;
+    border-radius: 10px;
+}
+
+/* ========================================
+   TABEL UTAMA
+======================================== */
+
+.rekap-table {
+    width: 100%;
+    min-width: 1100px;
+
+    /* Menghilangkan celah antar kolom */
+    border-collapse: separate;
+    border-spacing: 0;
+
+    table-layout: auto;
+    font-family: Georgia, serif;
+    font-size: 10px;
+}
+
+/* ========================================
+   SEL TABEL
+======================================== */
+
+.rekap-table th,
+.rekap-table td {
+    padding: 7px 9px;
+    text-align: right;
+    white-space: nowrap;
+
+    border-right: 1px solid #07558b;
+    border-bottom: 1px solid #07558b;
+
+    box-sizing: border-box;
+}
+
+/* ========================================
+   HEADER TABEL
+======================================== */
+
+.rekap-table thead th {
+    background: #123b68;
+    color: white;
+    font-weight: bold;
+    text-align: center;
+
+    position: sticky;
+}
+
+/* HEADER TAHUN */
+
+.rekap-table thead tr:first-child th {
+    top: 0;
+    height: 36px;
+    z-index: 5;
+    vertical-align: middle;
+}
+
+/* HEADER BNN / POLRI / JUMLAH */
+
+.rekap-table thead tr:nth-child(2) th {
+    top: 36px;
+    height: 36px;
+    z-index: 5;
+    vertical-align: middle;
+}
+
+/* ========================================
+   KOLOM WILAYAH
+======================================== */
+
+/* Header Wilayah dengan rowspan */
+
+.rekap-table thead tr:first-child th:first-child {
+    position: sticky;
+    left: 0;
+    top: 0;
+
+    min-width: 150px;
+
+    background: #123b68;
+    color: white;
+
+    text-align: left;
+    vertical-align: middle;
+
+    z-index: 10;
+}
+
+/* Kolom wilayah pada isi tabel */
+
+.rekap-table tbody td:first-child {
+    position: sticky;
+    left: 0;
+
+    min-width: 150px;
+
+    text-align: left;
+    font-weight: bold;
+
+    z-index: 3;
+}
+
+/* ========================================
+   WARNA BARIS TABEL
+======================================== */
+
+.rekap-table tbody tr:nth-child(odd) td {
+    background: #0869a5;
+}
+
+.rekap-table tbody tr:nth-child(even) td {
+    background: #123b68;
+}
+
+/* Kolom Wilayah tetap memiliki warna solid */
+
+.rekap-table tbody tr:nth-child(odd) td:first-child {
+    background: #075b91;
+}
+
+.rekap-table tbody tr:nth-child(even) td:first-child {
+    background: #123b68;
+}
+
+/* Efek hover */
+
+.rekap-table tbody tr:hover td {
+    background: #087fbe;
+}
+
+.rekap-table tbody tr:hover td:first-child {
+    background: #087fbe;
+}
+
+/* ========================================
+   BARIS TOTAL KESELURUHAN (menempel di bawah)
+======================================== */
+
+.rekap-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+
+    background: #123b68;
+    color: white;
+    font-weight: bold;
+    border-top: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+/* Label "Total keseluruhan": menempel di kiri dan di bawah */
+.rekap-table tfoot td:first-child {
+    position: sticky;
+    left: 0;
+    bottom: 0;
+    z-index: 8;
+
+    min-width: 150px;
+    text-align: left;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media(max-width: 768px) {
+
+    .table-responsive {
+        max-height: 360px;
+    }
+
+    .rekap-table {
+        min-width: 1100px;
+        font-size: 9px;
+    }
+
+    .rekap-table th,
+    .rekap-table td {
+        padding: 6px 7px;
+    }
+
+}
+
+
+/* ========================================
+   PETA PERSEBARAN KASUS NARKOBA
+======================================== */
+
+.map-section {
+    width: 100%;
+    margin-top: 18px;
+    margin-bottom: 20px;
+    background: #eaf2f8;
+    border: 2px solid #d2e0eb;
+    border-radius: 12px;
+    overflow: hidden;
+    color: #1e293b;
+}
+
+.map-title {
+    padding: 15px;
+    text-align: center;
+    font-size: 19px;
+    font-weight: bold;
+    background: #eaf2f8;
+}
+
+.map-container {
+    width: 100%;
+    height: 550px;
+    position: relative;
+    background: #eaf2f8;
+}
+
+#mapIndonesia {
+    width: 100%;
+    height: 100%;
+    background: #eaf2f8;
+    z-index: 1;
+}
+
+/* LEGENDA */
+
+.map-legend {
+    background: white;
+    padding: 18px 22px;
+    border-radius: 13px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.18);
+    color: #263449;
+    font-family: Arial, sans-serif;
+    min-width: 280px;
+    line-height: 1.7;
+}
+
+.map-legend h4 {
+    font-size: 16px;
+    margin-bottom: 10px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 5px 0;
+    font-size: 14px;
+}
+
+.legend-color {
+    width: 23px;
+    height: 21px;
+    flex-shrink: 0;
+}
+
+/* POPUP */
+
+.leaflet-popup-content {
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.leaflet-popup-content strong {
+    font-size: 15px;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 768px) {
+    .map-container {
+        height: 400px;
+    }
+
+    .map-legend {
+        min-width: 210px;
+        padding: 12px;
+    }
+
+    .legend-item {
+        font-size: 11px;
+    }
+}
+
+
+/* ========================================
+   PENYESUAIAN PETA TERHUBUNG KE DASHBOARD
+======================================== */
+.map-section {
+    width: 100%;
+    margin: 15px 0;
+}
+
+.map-container {
+    height: 520px;
+    min-height: 360px;
+}
+
+#mapIndonesia {
+    width: 100%;
+    height: 100%;
+}
+
+.map-legend {
+    max-width: min(320px, calc(100vw - 40px));
+}
+
+@media (max-width: 768px) {
+    .map-container {
+        height: 420px;
+    }
+    .map-legend {
+        min-width: 190px;
+        padding: 10px 12px;
+    }
+}
+
+/* ========================================
+   NAVIGASI HALAMAN
+======================================== */
+
+.bottom-navigation {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    margin: 15px 0;
+    position: relative;
+    z-index: 5;
+}
+
+.next-navigation {
+    justify-content: flex-end;
+}
+
+.previous-navigation {
+    justify-content: flex-start;
+}
+
+/* TOMBOL NEXT PAGE */
+
+.bottom-navigation.next-navigation {
+    display: flex !important;
+    justify-content: flex-end !important;
+    width: 100%;
+    margin: 15px 0;
+}
+
+button.btn-next {
+    background: #08a9e5 !important;
+    color: white !important;
+    border: 2px solid #071b2d !important;
+    border-radius: 20px !important;
+
+    min-width: 200px;
+    padding: 12px 20px;
+
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button.btn-next:hover {
+    background: #087fbe !important;
+}
+
+
+ /* Tombol download Excel pada tabel rekap */
+        .table-filter-info .btn-excel {
+            background: #1e8e4e;
+            color: #ffffff;
+            border: 1px solid #07254a;
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .table-filter-info .btn-excel:hover { background: #17753f; }
+
+
+/* ========================================
+   MENU DROPDOWN DASHBOARD LAIN
+======================================== */
+
+.nav-menu {
+    position: relative;
+    z-index: 3500;
+}
+
+.btn-menu {
+    min-width: 220px;
+    padding: 10px;
+    border-radius: 20px;
+    border: 3px solid #071b2d;
+    background: #08a9e5;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.btn-menu span {
+    font-size: 10px;
+    margin-left: 6px;
+}
+
+.btn-home:hover,
+.btn-menu:hover {
+    background: #087fbe;
+}
+
+.nav-menu-list {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 100%;
+    min-width: 220px;
+    background: #0870ad;
+    border: 2px solid #075b8e;
+    border-radius: 17px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, .35);
+    overflow: hidden;
+}
+
+.nav-menu.open .nav-menu-list {
+    display: block;
+}
+
+.nav-menu-list a {
+    display: block;
+    padding: 11px 16px;
+    color: #ffffff;
+    font-size: 13px;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, .15);
+}
+
+.nav-menu-list a:last-child {
+    border-bottom: none;
+}
+
+.nav-menu-list a:hover {
+    background: rgba(255, 255, 255, .15);
+}
+
+@media(max-width: 900px) {
+    .nav-menu {
+        flex: 1;
+    }
+
+    .btn-menu {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+       .nav-buttons .nav-menu {
+            position: relative;
+            z-index: 3500;
+        }
+        .nav-buttons .btn-menu {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 44px;
+            min-width: 0;
+            padding: 0 18px;
+            background: var(--pn);
+            color: var(--tx);
+            border: 1px solid var(--bd2);
+            border-radius: 999px;
+            font: 600 13px var(--fb);
+            cursor: pointer;
+        }
+        .nav-buttons .btn-menu:hover {
+            background: var(--pn3);
+        }
+        .nav-buttons .btn-menu span {
+            font-size: 9px;
+            color: var(--mut);
+        }
+        .nav-buttons .nav-menu-list {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            min-width: 100%;
+            width: max-content;
+            background: var(--pn);
+            border: 1px solid var(--bd2);
+            border-radius: 14px;
+            box-shadow: var(--sh);
+            overflow: hidden;
+        }
+        .nav-buttons .nav-menu.open .nav-menu-list {
+            display: block;
+        }
+        .nav-buttons .nav-menu-list a {
+            display: block;
+            padding: 11px 18px;
+            color: var(--tx);
+            font: 500 13px var(--fb);
+            text-decoration: none;
+            border-bottom: 1px solid var(--bd);
+        }
+        .nav-buttons .nav-menu-list a:last-child {
+            border-bottom: none;
+        }
+        .nav-buttons .nav-menu-list a:hover {
+            background: rgba(45, 212, 191, .08);
+            color: var(--acc);
+        }
+        @media (max-width: 900px) {
+            .nav-buttons .nav-menu { flex: 1; }
+            .nav-buttons .btn-menu { width: 100%; justify-content: space-between; }
+        }
+
+
+/* ========================================
+   KHUSUS HALAMAN NAPI DAN TAHANAN
+======================================== */
+
+/* Dua kartu statistik: lebarnya dibatasi, tidak melebar penuh */
+.statistics.statistics-dua {
+    grid-template-columns: repeat(2, minmax(220px, 300px));
+    gap: 20px;
+}
+
+/* Keterangan kecil di bawah judul peta */
+.map-subtitle {
+    font-size: 12px;
+    font-weight: normal;
+    color: #475569;
+    margin-top: 2px;
+}
+
+@media(max-width: 900px) {
+    .statistics.statistics-dua {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+}
